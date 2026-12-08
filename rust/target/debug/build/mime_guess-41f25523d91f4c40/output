@@ -1,0 +1,1 @@
+cargo:rustc-env=MIME_TYPES_GENERATED_PATH=/home/claude/dota-overlay/rust/target/debug/build/mime_guess-41f25523d91f4c40/out/mime_types_generated.rs

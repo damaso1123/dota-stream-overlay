@@ -1,10 +1,10 @@
 {
-  "version": "2.0.0",
-  "notes": "First public release",
+  "version": "2.0.1",
+  "notes": "Security hardening: browser-attack protection, pinned update source, strict token, validation",
   "files": [
     {
       "path": "README.md",
-      "sha256": "19b3e5d45a4a94a676eb3d7b30763d68b33fc8f677de3c65e5170e315378d18a"
+      "sha256": "a6171f4899b92aaf01c4307b63850ceb8502974c87ae4518ccb52263c0a9ead9"
     },
     {
       "path": "lib/gsi-install.js",
@@ -24,11 +24,11 @@
     },
     {
       "path": "lib/updater.js",
-      "sha256": "c915a71f8e7b14c30f777ab1aff0121a10b9690088bbff34bb7ebf928b02a46b"
+      "sha256": "2a8483e71c74d0b3d87e4fdd2f20d748efa3f41613f8afb7856fb3381bb74aca"
     },
     {
       "path": "package.json",
-      "sha256": "446973979d80fb9ad8b860a7de40ae5901893bc0b562206fced9ee0bc892f5d9"
+      "sha256": "3bbda6264a93e2c17a964581c645f096f59e427d611a782ad87dfe8b8254f61f"
     },
     {
       "path": "public/icon-192.png",
@@ -64,11 +64,11 @@
     },
     {
       "path": "public/panel.html",
-      "sha256": "d1731a10c8909932a27cac946c74f7796e23b5904b7787332bc63a9e2f932e15"
+      "sha256": "cf2680cb1ab136332e5afed762040a08712be0dcec39ccd1df0f32cd1680c5ed"
     },
     {
       "path": "public/panel.js",
-      "sha256": "2921f2074fb2d5628d04000f1fc866b339f8f499b7c8c81c784fa04f254f5979"
+      "sha256": "fb51c97f52e46870b5ef10d0afbc869cb51f5cf5dd57beb72d990f4eb3bcd303"
     },
     {
       "path": "public/screen-ui.js",
@@ -88,11 +88,11 @@
     },
     {
       "path": "public/shared.js",
-      "sha256": "d1168e9b7d504e028829defcf00fe488bcfa2a65997f0d20b84a4644f19376b1"
+      "sha256": "73a7945f960420761c5b3d7c08ee1006b078a2c27917fd59a77b890078d182c9"
     },
     {
       "path": "server.js",
-      "sha256": "9ac26b453c35911c80a79b767d44b97130ac46ab234a25952de7c9143433ac62"
+      "sha256": "82e3f114736f23121b9426a67cf30aa0624c32d5a6c6b0440f2fc6fc08eb9011"
     },
     {
       "path": "tools/make-release.js",
@@ -100,7 +100,7 @@
     },
     {
       "path": "tools/simulate.js",
-      "sha256": "a6bdd1a7fd23887a729f1b8d33eb9814f600100ee41a3e9ebc8bc54f0b2061e9"
+      "sha256": "72c5cb130daf204741a74c9c96bb903f71e49d0fe865ad49ef792d14f9d97cba"
     }
   ]
 }

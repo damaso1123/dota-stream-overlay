@@ -118,7 +118,7 @@
     if (status.theme) { $('#colA').value = status.theme.accent; $('#colB').value = status.theme.accent2; $('#opacity').value = status.theme.opacity; }
     $('#chkCal').checked = !!status.calibrate;
     $('#stVer').textContent = 'v' + status.version; $('#verNow').textContent = status.version;
-    if (!focused($('#updUrl'))) $('#updUrl').value = status.updateUrl || '';
+    $('#updSrc').textContent = status.updateUrl || 'not configured';
     showUpdate(status.update);
     screenUi.refresh(tab);
     const sig = JSON.stringify(status.screen && status.screen[tab]) ; if (sig !== lastScr) { lastScr = sig; sizePreview(); }
@@ -142,7 +142,6 @@
   $('#btnUpdApply').onclick = applyUpdate;
   document.addEventListener('click', (e) => { if (e.target.id === 'barUpd') applyUpdate(); });
   $('#btnUpdCheck').onclick = async () => { $('#updMsg').textContent = 'Checking...'; showUpdate(await getJson('/api/update/check')); };
-  $('#btnUpdSave').onclick = async () => { await post('/api/settings', { updateUrl: $('#updUrl').value.trim() }); $('#btnUpdCheck').click(); };
   $('#btnWizard').onclick = () => (location.href = '/setup');
 
   loadPreview();

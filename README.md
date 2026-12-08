@@ -54,3 +54,16 @@ Profile + rank medal, session W/L + streak + MMR change, last-20 form with hero 
 Unofficial fan tool. Not affiliated with or endorsed by Valve. Dota 2 and Steam are trademarks of Valve Corporation. Hero, item and ability images are loaded from Valve's public CDN and are not included in this repo; the rank medals are original drawings.
 
 License: MIT (see `LICENSE`).
+
+## Security
+
+This app runs a small web server on your own PC, so it is built to resist attacks from websites you visit while it is running:
+
+- **Only this app can talk to it.** Every request must carry the right `Host` and (if a browser sent it) the right `Origin`. Other websites and DNS-rebinding tricks get `403`.
+- **Dota must prove itself.** The setup writes a random 128-bit token into the Dota config file. Game data without that token is rejected, and the token is never shown in any API.
+- **The update source cannot be changed from the browser.** It is set only in `app.config.json` (or `--update-url`), must be `https`, and every downloaded file is checked against a SHA-256 from the manifest before it replaces anything.
+- **No arbitrary file writes.** The Dota config is only ever written to the auto-detected Steam folder.
+- **Strict page rules.** A Content-Security-Policy blocks inline scripts, and every setting is validated before it is saved; bad values get `400` instead of being stored.
+- **Safe defaults.** It listens on `127.0.0.1` only, and your settings file is readable only by you.
+
+Found a problem? Open an issue on GitHub.

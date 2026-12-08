@@ -124,7 +124,7 @@
     <div class="card">
       <h2>Updates</h2>
       <p class="muted small">Current version <b id="verNow">?</b>. <span id="updMsg"></span></p>
-      <div class="row"><input id="updUrl" placeholder="Update address (the folder URL where manifest.json is hosted)"><button id="btnUpdSave">Save</button></div>
+      <p class="muted small">Updates come from <code id="updSrc">-</code>. (This is fixed on purpose: a web page must never be able to change where the app downloads code from.)</p>
       <div class="btns"><button id="btnUpdCheck">Check for updates</button><button id="btnUpdApply" class="primary" hidden>Update now</button></div>
     </div>
 
