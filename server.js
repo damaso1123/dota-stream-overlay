@@ -34,13 +34,14 @@ const DEMO = flag('--demo');
 const DATA_DIR = path.join(__dirname, 'data');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const SETTINGS_FILE = path.join(DATA_DIR, DEMO ? 'settings.demo.json' : 'settings.json');
+if (!['127.0.0.1', 'localhost', '::1'].includes(HOST)) console.log(`\n  WARNING: listening on ${HOST}. Other devices on your network can reach this app.\n`);
 if (DEMO) process.env.OPENDOTA_BASE = `http://127.0.0.1:${PORT}/mock/api`;
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 // ---------- settings (saved to data/settings.json) ----------
 const DEFAULTS = {
   accountId: null,
-  token: crypto.randomBytes(8).toString('hex'),
+  token: crypto.randomBytes(16).toString('hex'),
   opendotaKey: '',
   calibrate: false,
   theme: { accent: '#d4a84b', accent2: '#66c0f4', opacity: 0.9 },
@@ -66,10 +67,52 @@ let settings = JSON.parse(JSON.stringify(DEFAULTS));
 try { deepMerge(settings, JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'))); } catch {}
 // v1 shipped orange/teal as the default look; move anyone still on those to the new Dota-style colours
 if (settings.theme.accent === '#ff5a3c' && settings.theme.accent2 === '#37d6c4') settings.theme = { accent: '#d4a84b', accent2: '#66c0f4', opacity: 0.9 };
+
+// ---------- settings validation ----------
+// Every change from the browser is merged into a COPY and only kept if the copy still looks right.
+// This stops garbage (wrong types, huge values, CSS tricks in colours) from being stored.
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const isNum = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+const optional = (v, f) => v === undefined || f(v);
+const KEY = /^[a-z0-9_]{1,40}$/;
+function validSettings(s) {
+  try {
+    if (JSON.stringify(s).length > 100000) return false;
+    const t = s.theme, m = s.mmr;
+    if (!isObj(t) || !/^#[0-9a-fA-F]{3,8}$/.test(t.accent) || !/^#[0-9a-fA-F]{3,8}$/.test(t.accent2) || !isNum(t.opacity, 0, 1)) return false;
+    if (!isObj(m) || !(m.current === null || isNum(m.current, -1000, 20000)) || !isNum(m.perMatch, 0, 500) || typeof m.auto !== 'boolean') return false;
+    if (typeof s.calibrate !== 'boolean' || typeof s.setupDone !== 'boolean' || !['tiktok', 'obs', 'both'].includes(s.platform)) return false;
+    if (typeof s.opendotaKey !== 'string' || !/^[\w-]{0,80}$/.test(s.opendotaKey)) return false;
+    for (const L of ['landscape', 'portrait']) {
+      const sc = s.screen[L];
+      if (!isObj(sc) || !isObj(s.widgets[L]) || !isObj(s.layout[L])) return false;
+      if (!optional(sc.w, (v) => isNum(v, 100, 16000)) || !optional(sc.h, (v) => isNum(v, 100, 16000)) || !optional(sc.auto, (v) => typeof v === 'boolean')) return false;
+      for (const box of [sc.game, sc.mapView]) {
+        if (box === undefined) continue;
+        if (!isObj(box)) return false;
+        for (const k of ['x', 'y', 'w', 'h']) if (!optional(box[k], (v) => isNum(v, -20000, 20000))) return false;
+        if (!optional(box.zoom, (v) => isNum(v, 0.1, 20)) || !optional(box.fx, (v) => isNum(v, 0, 1)) || !optional(box.fy, (v) => isNum(v, 0, 1)) || !optional(box.on, (v) => typeof v === 'boolean')) return false;
+      }
+      for (const [id, w] of Object.entries(s.widgets[L])) if (!KEY.test(id) || !isObj(w) || !optional(w.on, (v) => typeof v === 'boolean') || !optional(w.mode, (v) => ['always', 'game', 'idle', 'post', 'mini', 'draft'].includes(v))) return false;
+      for (const [id, p] of Object.entries(s.layout[L])) if (!KEY.test(id) || !isObj(p) || !['x', 'y', 'w', 's'].every((k) => optional(p[k], (v) => isNum(v, -20000, 20000)))) return false;
+    }
+    const src = s.screen.src;
+    return isObj(src) && isNum(src.w, 100, 16000) && isNum(src.h, 100, 16000);
+  } catch { return false; }
+}
+// If an old or hand-edited settings file has a bad value, reset just that part instead of refusing every later change.
+(function repairSettings() {
+  if (validSettings(settings)) return;
+  const fresh = JSON.parse(JSON.stringify(DEFAULTS));
+  for (const k of ['theme', 'mmr', 'calibrate', 'setupDone', 'platform', 'opendotaKey', 'screen', 'widgets', 'layout']) {
+    if (!validSettings(Object.assign(JSON.parse(JSON.stringify(fresh)), { [k]: settings[k] }))) settings[k] = fresh[k];
+  }
+  if (!validSettings(settings)) settings = fresh;
+})();
 let saveTimer = null;
 const saveSettings = () => {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => fs.writeFile(SETTINGS_FILE, JSON.stringify(settings, null, 2), () => {}), 400);
+  saveTimer = setTimeout(() => fs.writeFile(SETTINGS_FILE, JSON.stringify(settings, null, 2), { mode: 0o600 }, () => {}), 400); // 0600: the file holds your auth token
 };
 
 // ---------- runtime state ----------
@@ -80,7 +123,6 @@ let account = null;       // what OpenDota told us
 let accountError = null;
 let heroes = {};          // hero id -> {short, name}
 let lastMatch = null;     // summary shown on the post-game card
-let warnedNoToken = false;
 
 const tracker = new Tracker({ lastCounted: () => settings.session.lastCounted });
 
@@ -124,7 +166,9 @@ function pushAlert(a) {
 // ---------- updates ----------
 let updateInfo = null;
 const appConfig = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'app.config.json'), 'utf8')); } catch { return {}; } })();
-const updateUrl = () => settings.updateUrl || appConfig.updateUrl || '';
+// The update source is fixed on purpose: only app.config.json or --update-url can set it. If a web page could change it,
+// any website you visit could point the app at its own code and get it installed.
+const updateUrl = () => opt('--update-url', appConfig.updateUrl || '');
 async function autoCheck() { try { updateInfo = await updater.check(updateUrl()); } catch (e) { updateInfo = { configured: !!updateUrl(), current: updater.version(), error: e.message }; } }
 
 // ---------- OpenDota ----------
@@ -150,13 +194,13 @@ async function refreshAccount() {
 
 // ---------- GSI ----------
 function handleGsi(raw) {
+  // The token in the .cfg file proves the payload came from the Dota client we configured. No token or the wrong one: drop it.
+  const tok = raw && raw.auth && raw.auth.token;
+  if (typeof tok !== 'string' || tok !== settings.token) return false;
+  delete raw.auth; // never keep the token in anything we can show or send
   lastRaw = raw;
   lastGsiAt = Date.now();
-
-  // Optional token check. If Dota sends a token and it is wrong, drop the payload.
-  const tok = raw.auth && raw.auth.token;
-  if (tok && tok !== settings.token) return false;
-  if (!tok && !warnedNoToken) { warnedNoToken = true; console.log('[gsi] payload had no auth token (fine, the server only listens on this PC).'); }
+  
 
   const res = tracker.update(normalize(raw));
   live = res.live;
@@ -200,11 +244,26 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const ROUTES = { '/': 'panel.html', '/panel': 'panel.html', '/setup': 'setup.html', '/overlay/landscape': 'overlay.html', '/overlay/portrait': 'overlay.html' };
 
-const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
+const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
+// Pages may only load their own scripts; pictures may come from Valve's CDN and Steam avatars; nobody may frame us except ourselves.
+const CSP = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
+const json = (res, code, obj) => { res.writeHead(code, { ...SEC, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
+
+// Browser attacks on a local server: any website you visit can try to talk to http://localhost:3737 (CSRF), or point its own
+// domain at 127.0.0.1 (DNS rebinding). Two checks stop both: the Host header must be us, and a browser's Origin header (if present) must be us.
+const LOOPBACK_HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`];
+const ANY_HOST = HOST === '0.0.0.0' || HOST === '::';
+const ALLOWED_HOSTS = new Set([...LOOPBACK_HOSTS, `${HOST}:${PORT}`]);
+function allowedRequest(req) {
+  if (!ANY_HOST && !ALLOWED_HOSTS.has(String(req.headers.host || '').toLowerCase())) return false;
+  const origin = req.headers.origin;
+  if (origin === undefined) return true; // not a browser cross-site request (Dota, Stream Deck, curl...)
+  try { const o = new URL(origin); return o.protocol === 'http:' && (ANY_HOST ? o.host.toLowerCase() === String(req.headers.host || '').toLowerCase() : ALLOWED_HOSTS.has(o.host.toLowerCase())); } catch { return false; } // "null" origins land here
+}
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = []; let size = 0;
-    req.on('data', (c) => { size += c.length; if (size > 5e6) { reject(new Error('too big')); req.destroy(); } else chunks.push(c); });
+    req.on('data', (c) => { size += c.length; if (size > 1e6) { reject(new Error('too big')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { reject(e); } });
     req.on('error', reject);
   });
@@ -215,10 +274,13 @@ async function api(req, res, url) {
   switch (route) {
     case 'POST /gsi': {
       let raw; try { raw = await readBody(req); } catch { res.writeHead(400); return res.end(); }
-      handleGsi(raw); res.writeHead(200); return res.end();
+      if (!isObj(raw)) { res.writeHead(400); return res.end(); }
+      if (!handleGsi(raw)) { res.writeHead(401); return res.end(); }
+      res.writeHead(200); return res.end();
     }
     case 'GET /events': {
-      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+      if (clients.size >= 50) { res.writeHead(503); return res.end(); }
+      res.writeHead(200, { ...SEC, 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
       res.write(`data: ${JSON.stringify(snapshot())}\n\n`);
       clients.add(res);
       const ping = setInterval(() => res.write(': ping\n\n'), 15000);
@@ -250,9 +312,12 @@ async function api(req, res, url) {
     case 'POST /api/refresh': await refreshAccount(); return json(res, 200, { ok: !accountError, error: accountError });
     case 'POST /api/settings': { // partial update; only these keys are allowed
       const b = await readBody(req);
-      for (const k of ['theme', 'widgets', 'layout', 'mmr', 'calibrate', 'opendotaKey', 'screen', 'setupDone', 'platform', 'updateUrl']) if (k in b) {
-        if (b[k] && typeof b[k] === 'object') deepMerge(settings[k], b[k]); else settings[k] = b[k];
+      const next = JSON.parse(JSON.stringify(settings)); // merge into a copy first
+      for (const k of ['theme', 'widgets', 'layout', 'mmr', 'calibrate', 'opendotaKey', 'screen', 'setupDone', 'platform']) if (k in b) {
+        if (isObj(b[k]) && isObj(next[k])) deepMerge(next[k], b[k]); else next[k] = b[k];
       }
+      if (!validSettings(next)) return json(res, 400, { ok: false, error: 'Invalid settings value.' });
+      settings = next;
       saveSettings(); broadcast(); return json(res, 200, { ok: true });
     }
     case 'POST /api/layout/reset': {
@@ -267,13 +332,14 @@ async function api(req, res, url) {
     }
     case 'POST /api/mmr': {
       const b = await readBody(req);
-      if (typeof b.set === 'number') { settings.mmr.current = b.set; if (settings.session.startMmr == null) settings.session.startMmr = b.set; }
-      if (typeof b.delta === 'number' && settings.mmr.current != null) settings.mmr.current += b.delta;
+      if (typeof b.set === 'number' && b.set >= -1000 && b.set <= 20000) { settings.mmr.current = b.set; if (settings.session.startMmr == null) settings.session.startMmr = b.set; }
+      if (typeof b.delta === 'number' && Math.abs(b.delta) <= 1000 && settings.mmr.current != null) settings.mmr.current = Math.max(-1000, Math.min(20000, settings.mmr.current + b.delta));
       saveSettings(); broadcast(); return json(res, 200, { ok: true });
     }
     case 'POST /api/alert': { // webhook: anything (Stream Deck, TikFinity, Streamer.bot...) can pop an alert
       const b = await readBody(req);
-      pushAlert({ kind: b.kind || 'custom', title: String(b.title || 'ALERT').slice(0, 40), sub: String(b.sub || '').slice(0, 80) });
+      pushAlert({ kind: String(b.kind || 'custom').replace(/[^\w-]/g, '').slice(0, 20) || 'custom', // ends up in a CSS class, so plain words only
+         title: String(b.title || 'ALERT').slice(0, 40), sub: String(b.sub || '').slice(0, 80) });
       return json(res, 200, { ok: true });
     }
     case 'GET /api/update/check': {
@@ -289,8 +355,7 @@ async function api(req, res, url) {
       return;
     }
     case 'POST /api/install-gsi': {
-      const b = await readBody(req);
-      return json(res, 200, gsiInstall.install(PORT, settings.token, b.dir));
+      return json(res, 200, gsiInstall.install(PORT, settings.token)); // auto-detect only: a web page must not choose where files get written
     }
   }
   return false;
@@ -298,6 +363,7 @@ async function api(req, res, url) {
 
 const server = http.createServer(async (req, res) => {
   try {
+    if (!allowedRequest(req)) { res.writeHead(403, SEC); return res.end('Forbidden'); }
     const url = new URL(req.url, 'http://x');
     if (DEMO && url.pathname.startsWith('/mock/api')) {
       const data = mock.handle(url.pathname);
@@ -313,7 +379,8 @@ const server = http.createServer(async (req, res) => {
     if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); } // no ../ tricks
     fs.readFile(file, (err, buf) => {
       if (err) { res.writeHead(404); return res.end('Not found'); }
-      res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+      const ext = path.extname(file);
+      res.writeHead(200, { ...SEC, 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': 'no-store', ...(ext === '.html' ? { 'content-security-policy': CSP } : {}) });
       res.end(buf);
     });
   } catch (e) {

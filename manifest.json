@@ -1,10 +1,10 @@
 {
-  "version": "2.0.0",
-  "notes": "First public release",
+  "version": "2.0.3",
+  "notes": "Docs: Rust is now the main version",
   "files": [
     {
       "path": "README.md",
-      "sha256": "19b3e5d45a4a94a676eb3d7b30763d68b33fc8f677de3c65e5170e315378d18a"
+      "sha256": "e4599be021dde2a089e16e084987fbd67e0f8684e78a06b14f2ac88445bf956d"
     },
     {
       "path": "lib/gsi-install.js",
@@ -24,19 +24,19 @@
     },
     {
       "path": "lib/updater.js",
-      "sha256": "c915a71f8e7b14c30f777ab1aff0121a10b9690088bbff34bb7ebf928b02a46b"
+      "sha256": "2a8483e71c74d0b3d87e4fdd2f20d748efa3f41613f8afb7856fb3381bb74aca"
     },
     {
       "path": "package.json",
-      "sha256": "446973979d80fb9ad8b860a7de40ae5901893bc0b562206fced9ee0bc892f5d9"
+      "sha256": "97634cf6e881a15c0e489ce17dc7f92c29a4ac2b00a84751fd553a35ef2de1df"
     },
     {
       "path": "public/icon-192.png",
-      "sha256": "1b946f31574db035c72dec8db6250928c9f972690a032c2033f586edef61a703"
+      "sha256": "2376fec925be02e02a6695ed42bf6b7d3eb00a957ee4453d34c12d9cd7756a40"
     },
     {
       "path": "public/icon-512.png",
-      "sha256": "7eb08babf4fb6310b32f0333fcf3f15f7b1fc43c8e1fddb9f3ddc05a2bee9c8a"
+      "sha256": "76a3d1fd2d6993452fe4f444645b56e815004f26696bef8ec0ee1fe980286041"
     },
     {
       "path": "public/icon.svg",
@@ -64,11 +64,11 @@
     },
     {
       "path": "public/panel.html",
-      "sha256": "d1731a10c8909932a27cac946c74f7796e23b5904b7787332bc63a9e2f932e15"
+      "sha256": "cf2680cb1ab136332e5afed762040a08712be0dcec39ccd1df0f32cd1680c5ed"
     },
     {
       "path": "public/panel.js",
-      "sha256": "2921f2074fb2d5628d04000f1fc866b339f8f499b7c8c81c784fa04f254f5979"
+      "sha256": "fb51c97f52e46870b5ef10d0afbc869cb51f5cf5dd57beb72d990f4eb3bcd303"
     },
     {
       "path": "public/screen-ui.js",
@@ -88,11 +88,11 @@
     },
     {
       "path": "public/shared.js",
-      "sha256": "d1168e9b7d504e028829defcf00fe488bcfa2a65997f0d20b84a4644f19376b1"
+      "sha256": "73a7945f960420761c5b3d7c08ee1006b078a2c27917fd59a77b890078d182c9"
     },
     {
       "path": "server.js",
-      "sha256": "9ac26b453c35911c80a79b767d44b97130ac46ab234a25952de7c9143433ac62"
+      "sha256": "7818e09a882011fbcb9d8792d823984b7cfb657b873227f2d64fd8253cbd014a"
     },
     {
       "path": "tools/make-release.js",
@@ -100,7 +100,7 @@
     },
     {
       "path": "tools/simulate.js",
-      "sha256": "a6bdd1a7fd23887a729f1b8d33eb9814f600100ee41a3e9ebc8bc54f0b2061e9"
+      "sha256": "72c5cb130daf204741a74c9c96bb903f71e49d0fe865ad49ef792d14f9d97cba"
     }
   ]
 }

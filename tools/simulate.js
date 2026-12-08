@@ -86,7 +86,8 @@ const phases = [
 ];
 (async () => {
   console.log(`Simulating match ${MATCH} -> http://127.0.0.1:${PORT}/gsi  (token ${token ? 'found' : 'none'})`);
-  const auth = token ? { auth: { token } } : {};
+  if (!token) { console.error('No auth token found. Start the server once (node server.js --demo) so data/settings.demo.json exists, then run this again.'); process.exit(1); }
+  const auth = { auth: { token } };
   for (const [st, secs] of phases) {
     state = st;
     for (let i = 0; i < secs * 2; i++) { if (st.endsWith('PRE_GAME')) clock = -90 + (i / (secs * 2)) * 90; await send(Object.assign(build(), auth)); await new Promise((r) => setTimeout(r, 400)); }
