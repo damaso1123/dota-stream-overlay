@@ -2,6 +2,8 @@
 
 Works in **OBS** and **TikTok LIVE Studio**. No npm install, no dependencies: just Node.js 18+.
 
+Prefer a single small `.exe` with no Node.js? There is a Rust version on the [`rust-port`](../../tree/rust-port) branch.
+
 ## Quick start (Windows)
 Download this repo (green **Code** button > **Download ZIP**) and unzip it, then:
 1. Put the folder anywhere (e.g. `Documents\DotaOverlay`).
@@ -17,10 +19,10 @@ Maths (`public/shared.js`, `obsInfo`): the game is scaled to fill the box, zoom 
 
 ## Updating (you and your users)
 The app can update itself from any place that serves static files (a GitHub repo raw URL, GitHub Pages, your own server).
-1. This repo is the update host: `app.config.json` already points at its raw URL, so every copy checks here. (Forking? Change `updateUrl` to your own repo's raw URL.)
+1. This repo is the update host: `app.config.json` already points at its raw URL, so every copy checks here. (Forking? Change `updateUrl` in `app.config.json`, or start with `--update-url <address>`. It cannot be changed from the panel on purpose, so no website can redirect your updates.)
 2. When you change something: bump `"version"` in `package.json`, run `node tools/make-release.js "what changed"`, and upload the files plus the generated `manifest.json`.
 3. Commit and push `manifest.json` together with the changed files. Everyone's panel shows **"New version ready"** (checked at start and every 6 hours). One click downloads, verifies SHA-256 for every file, swaps them in and restarts.
-Safety: files are only replaced if every checksum matches; only `lib/`, `public/`, `tools/`, `server.js`, `package.json`, `README.md` can be replaced; `data/` (settings) and `app.config.json` are never touched. The update host is trusted, so only point it at a place you control.
+Safety: files are only replaced if every checksum matches; only `lib/`, `public/`, `tools/`, `server.js`, `package.json`, `README.md` can be replaced; `data/` (settings) and `app.config.json` are never touched. The address must be `https://`. The update host is trusted, so only point it at a place you control.
 
 ## How it works (the part you can explain to others)
 ```

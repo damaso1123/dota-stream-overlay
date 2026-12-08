@@ -1,10 +1,10 @@
 {
   "version": "2.0.2",
-  "notes": "Node: stricter origin check on all-interfaces mode, plain-word alert kinds, smaller icons",
+  "notes": "README wording",
   "files": [
     {
       "path": "README.md",
-      "sha256": "a6171f4899b92aaf01c4307b63850ceb8502974c87ae4518ccb52263c0a9ead9"
+      "sha256": "2fecfc82385e86e335368b5241d36367c52da3439dca8caa2b10c49f0cd33cdc"
     },
     {
       "path": "lib/gsi-install.js",
