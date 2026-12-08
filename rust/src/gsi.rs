@@ -15,8 +15,11 @@ use std::collections::HashSet;
 
 mod cfg {
     pub const MULTI_KILL_WINDOW: f64 = 18.0; // seconds between kills to chain a double/triple/...
-    pub const ROSH_MIN: f64 = 8.0 * 60.0; // earliest Roshan respawn after death
-    pub const ROSH_MAX: f64 = 11.0 * 60.0; // latest Roshan respawn after death
+    // Roshan (patch 7.42): first respawn is 8:00 to 11:00; the base then drops 1:00 with every kill, down to 5:00.
+    pub const ROSH_BASE: f64 = 8.0 * 60.0; // earliest respawn after the FIRST kill
+    pub const ROSH_STEP: f64 = 60.0; // base respawn shrinks by this much per extra kill
+    pub const ROSH_FLOOR: f64 = 5.0 * 60.0; // base never goes below this
+    pub const ROSH_WINDOW: f64 = 3.0 * 60.0; // random part on top of the base
     pub const AEGIS_LIFETIME: f64 = 5.0 * 60.0; // Aegis expires this long after pickup
     // Rune schedule in CLOCK seconds: (first spawn, repeat interval). Verify against the current patch.
     pub const BOUNTY: (f64, f64) = (0.0, 180.0);
@@ -213,8 +216,18 @@ fn next_rune(r: (f64, f64), t: f64) -> f64 {
     first + (((t - first) / every).floor() + 1.0) * every - t
 }
 
+/// Respawn window (earliest, latest) in seconds after Roshan's `deaths`-th kill in this match (7.42 rules).
+fn rosh_window(deaths: u32) -> (f64, f64) {
+    let lo = (cfg::ROSH_BASE - cfg::ROSH_STEP * deaths.saturating_sub(1) as f64).max(cfg::ROSH_FLOOR);
+    (lo, lo + cfg::ROSH_WINDOW)
+}
+
+fn mmss(secs: f64) -> String {
+    format!("{}:{:02}", (secs / 60.0) as i64, (secs % 60.0) as i64)
+}
+
 /// Roshan: prefer the game's own state; fall back to watching for the kill event.
-fn rosh_status(live: &Value, killed_at: Option<f64>) -> Value {
+fn rosh_status(live: &Value, killed_at: Option<f64>, deaths: u32) -> Value {
     let game_time = num(&live["gameTime"], 0.0);
     // the end value is "seconds left" or an absolute game time, so tell them apart
     let rem = |v: f64| if (0.0..=700.0).contains(&v) { v } else { v - game_time };
@@ -226,15 +239,16 @@ fn rosh_status(live: &Value, killed_at: Option<f64>) -> Value {
     }
     if let (true, Some(end)) = (state == "respawn_base", end) {
         let e = rem(end).max(0.0);
-        return json!({ "status": "dead", "minLeft": numv(e), "maxLeft": numv(e + (cfg::ROSH_MAX - cfg::ROSH_MIN)) });
+        return json!({ "status": "dead", "minLeft": numv(e), "maxLeft": numv(e + cfg::ROSH_WINDOW) });
     }
     if let (true, Some(end)) = (state == "respawn_variable", end) {
         return json!({ "status": "dead", "minLeft": 0, "maxLeft": numv(rem(end).max(0.0)) });
     }
     if let Some(at) = killed_at {
         let el = game_time - at;
-        if el < cfg::ROSH_MAX {
-            return json!({ "status": "dead", "minLeft": numv((cfg::ROSH_MIN - el).max(0.0)), "maxLeft": numv(cfg::ROSH_MAX - el) });
+        let (lo, hi) = rosh_window(deaths);
+        if el < hi {
+            return json!({ "status": "dead", "minLeft": numv((lo - el).max(0.0)), "maxLeft": numv(hi - el) });
         }
     }
     json!({ "status": "alive" })
@@ -256,12 +270,13 @@ pub struct Tracker {
     chain_last: f64,
     seen: HashSet<String>,
     rosh_killed_at: Option<f64>,
+    rosh_deaths: u32, // Roshan kills seen in this match (each one shortens the next respawn)
     aegis_at: Option<f64>,
 }
 
 impl Tracker {
     pub fn new() -> Self {
-        Tracker { match_id: None, prev: None, chain_n: 0, chain_last: -1e9, seen: HashSet::new(), rosh_killed_at: None, aegis_at: None }
+        Tracker { match_id: None, prev: None, chain_n: 0, chain_last: -1e9, seen: HashSet::new(), rosh_killed_at: None, rosh_deaths: 0, aegis_at: None }
     }
 
     fn reset(&mut self, id: Option<String>) {
@@ -299,7 +314,9 @@ impl Tracker {
                 match ev["event_type"].as_str() {
                     Some("roshan_killed") => {
                         self.rosh_killed_at = Some(game_time); // observation time: dodges any clock-offset doubts
-                        alerts.push(json!({ "kind": "rosh", "title": "ROSHAN SLAIN", "sub": "Respawn window 8:00 - 11:00" }));
+                        self.rosh_deaths += 1;
+                        let (lo, hi) = rosh_window(self.rosh_deaths);
+                        alerts.push(json!({ "kind": "rosh", "title": "ROSHAN SLAIN", "sub": format!("Respawn window {} - {}", mmss(lo), mmss(hi)) }));
                     }
                     Some("aegis_picked_up") => {
                         self.aegis_at = Some(game_time);
@@ -347,7 +364,7 @@ impl Tracker {
         }
 
         // 4) derived timers the overlay can draw directly
-        let rosh = rosh_status(&live, self.rosh_killed_at);
+        let rosh = rosh_status(&live, self.rosh_killed_at, self.rosh_deaths);
         let aegis_left = self.aegis_at.map(|at| cfg::AEGIS_LIFETIME - (game_time - at)).unwrap_or(0.0);
         let clock = num(&live["clock"], 0.0);
         let obj: &mut Map<String, Value> = live.as_object_mut().expect("live is an object");
@@ -373,6 +390,15 @@ mod tests {
             "player": { "team_name": "radiant", "kills": kills, "kill_streak": kills, "player_slot": 0 },
             "hero": { "id": 8, "name": "npc_dota_hero_juggernaut" },
         })
+    }
+
+    #[test]
+    fn roshan_respawn_shrinks_each_kill_to_five_minutes() {
+        assert_eq!(rosh_window(1), (480.0, 660.0)); // 8:00 - 11:00 on the first kill
+        assert_eq!(rosh_window(2), (420.0, 600.0)); // 7:00 - 10:00
+        assert_eq!(rosh_window(4), (300.0, 480.0)); // floor reached: 5:00 - 8:00
+        assert_eq!(rosh_window(9), (300.0, 480.0)); // never below 5:00
+        assert_eq!(mmss(420.0), "7:00");
     }
 
     #[test]

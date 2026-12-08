@@ -56,7 +56,7 @@ This app runs a small web server on your own PC, so it is built to resist attack
 ## Known limits (honest list)
 - Dota never shares MMR, so you enter it once (optionally auto +/-25 per match).
 - The blockers are solid boxes (a browser source cannot blur your game capture). Position them over your minimap in the editor. GSI cannot see the queue, so there is no queue blocker.
-- Rune timings and Roshan windows are constants in `rust/src/gsi.rs`: check them against the current patch.
+- Rune timings and Roshan windows are constants in `rust/src/gsi.rs` (and `lib/gsi.js`), checked against patch 7.42: Roshan respawns 8:00-11:00 after the first kill, 1:00 sooner per kill, never under 5:00. Check them after each new patch.
 - Roshan/Aegis use Dota's `events`/`roshan_state` fields. If a timer looks off, open the panel's "Debug" section to see the raw payload.
 - Hero/item art loads from Valve's CDN; if offline it falls back to text tiles.
 - Match history needs "Expose Public Match Data" enabled in Dota.

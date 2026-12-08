@@ -1,6 +1,6 @@
 [package]
 name = "dota-overlay"
-version = "2.1.0"
+version = "2.2.0"
 edition = "2021"
 description = "Dota 2 stream overlay server (OBS + TikTok LIVE Studio). Single exe, no Node.js needed."
 
