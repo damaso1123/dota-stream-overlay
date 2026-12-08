@@ -1,11 +1,14 @@
 # Weekly check for newer versions of the Rust libraries and the GitHub Actions the build uses.
+# The Rust code and the build workflow live on the rust-port branch, so that is where the update pull requests go.
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /rust
+    target-branch: rust-port
     schedule:
       interval: weekly
   - package-ecosystem: github-actions
     directory: /
+    target-branch: rust-port
     schedule:
       interval: weekly
