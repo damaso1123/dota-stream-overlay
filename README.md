@@ -20,10 +20,10 @@ Maths (`public/shared.js`, `obsInfo`): the game is scaled to fill the box, zoom 
 
 ## Updating (you and your users)
 The app can update itself from any place that serves static files (a GitHub repo raw URL, GitHub Pages, your own server).
-1. This repo is the update host: `app.config.json` already points at its raw URL, so every copy checks here. (Forking? Change `updateUrl` to your own repo's raw URL.)
+1. This repo is the update host: `app.config.json` already points at its raw URL, so every copy checks here. (Forking? Change `updateUrl` in `app.config.json`, or start with `--update-url <address>`. It cannot be changed from the panel on purpose.)
 2. When you change something: bump `"version"` in `package.json`, run `node tools/make-release.js "what changed"`, and upload the files plus the generated `manifest.json`.
 3. Commit and push `manifest.json` together with the changed files. Everyone's panel shows **"New version ready"** (checked at start and every 6 hours). One click downloads, verifies SHA-256 for every file, swaps them in and restarts.
-Safety: files are only replaced if every checksum matches; only `lib/`, `public/`, `tools/`, `server.js`, `package.json`, `README.md` can be replaced; `data/` (settings) and `app.config.json` are never touched. The update host is trusted, so only point it at a place you control.
+Safety: files are only replaced if every checksum matches; only `lib/`, `public/`, `tools/`, `server.js`, `package.json`, `README.md` can be replaced; `data/` (settings) and `app.config.json` are never touched. The address must be `https://`. The update host is trusted, so only point it at a place you control.
 
 ## How it works (the part you can explain to others)
 ```
@@ -57,3 +57,18 @@ Profile + rank medal, session W/L + streak + MMR change, last-20 form with hero 
 Unofficial fan tool. Not affiliated with or endorsed by Valve. Dota 2 and Steam are trademarks of Valve Corporation. Hero, item and ability images are loaded from Valve's public CDN and are not included in this repo; the rank medals are original drawings.
 
 License: MIT (see `LICENSE`).
+
+## Security
+
+This app runs a small web server on your own PC, so it is built to resist attacks from websites you visit while it is running:
+
+- **Only this app can talk to it.** Every request must carry the right `Host` and (if a browser sent it) the right `Origin`. Other websites and DNS-rebinding tricks get `403`.
+- **Dota must prove itself.** The setup writes a random 128-bit token into the Dota config file. Game data without that token is rejected, and the token is never shown in any API.
+- **The update source cannot be changed from the browser.** It is set only in `app.config.json` (or `--update-url`), must be `https`, and every downloaded file is checked against a SHA-256 from the manifest before it replaces anything.
+- **No arbitrary file writes.** The Dota config is only ever written to the auto-detected Steam folder.
+- **Strict page rules.** A Content-Security-Policy blocks inline scripts, and every setting is validated before it is saved; bad values get `400` instead of being stored.
+- **Safe defaults.** It listens on `127.0.0.1` only, and your settings file is readable only by you.
+
+Found a problem? Open an issue on GitHub.
+
+The Rust version has the same protections; see `rust/README.md` for how each one works.
