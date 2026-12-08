@@ -258,7 +258,7 @@ function allowedRequest(req) {
   if (!ANY_HOST && !ALLOWED_HOSTS.has(String(req.headers.host || '').toLowerCase())) return false;
   const origin = req.headers.origin;
   if (origin === undefined) return true; // not a browser cross-site request (Dota, Stream Deck, curl...)
-  try { const o = new URL(origin); return o.protocol === 'http:' && (ANY_HOST || ALLOWED_HOSTS.has(o.host.toLowerCase())); } catch { return false; } // "null" origins land here
+  try { const o = new URL(origin); return o.protocol === 'http:' && (ANY_HOST ? o.host.toLowerCase() === String(req.headers.host || '').toLowerCase() : ALLOWED_HOSTS.has(o.host.toLowerCase())); } catch { return false; } // "null" origins land here
 }
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -338,7 +338,8 @@ async function api(req, res, url) {
     }
     case 'POST /api/alert': { // webhook: anything (Stream Deck, TikFinity, Streamer.bot...) can pop an alert
       const b = await readBody(req);
-      pushAlert({ kind: b.kind || 'custom', title: String(b.title || 'ALERT').slice(0, 40), sub: String(b.sub || '').slice(0, 80) });
+      pushAlert({ kind: String(b.kind || 'custom').replace(/[^\w-]/g, '').slice(0, 20) || 'custom', // ends up in a CSS class, so plain words only
+         title: String(b.title || 'ALERT').slice(0, 40), sub: String(b.sub || '').slice(0, 80) });
       return json(res, 200, { ok: true });
     }
     case 'GET /api/update/check': {

@@ -1,6 +1,6 @@
 {
-  "version": "2.0.1",
-  "notes": "Security hardening: browser-attack protection, pinned update source, strict token, validation",
+  "version": "2.0.2",
+  "notes": "Node: stricter origin check on all-interfaces mode, plain-word alert kinds, smaller icons",
   "files": [
     {
       "path": "README.md",
@@ -28,15 +28,15 @@
     },
     {
       "path": "package.json",
-      "sha256": "3bbda6264a93e2c17a964581c645f096f59e427d611a782ad87dfe8b8254f61f"
+      "sha256": "7070feb6ba818b1ddad5f2b72004be9a75b37e3c53845f3e3602a41ffeaf4bf6"
     },
     {
       "path": "public/icon-192.png",
-      "sha256": "1b946f31574db035c72dec8db6250928c9f972690a032c2033f586edef61a703"
+      "sha256": "2376fec925be02e02a6695ed42bf6b7d3eb00a957ee4453d34c12d9cd7756a40"
     },
     {
       "path": "public/icon-512.png",
-      "sha256": "7eb08babf4fb6310b32f0333fcf3f15f7b1fc43c8e1fddb9f3ddc05a2bee9c8a"
+      "sha256": "76a3d1fd2d6993452fe4f444645b56e815004f26696bef8ec0ee1fe980286041"
     },
     {
       "path": "public/icon.svg",
@@ -92,7 +92,7 @@
     },
     {
       "path": "server.js",
-      "sha256": "82e3f114736f23121b9426a67cf30aa0624c32d5a6c6b0440f2fc6fc08eb9011"
+      "sha256": "7818e09a882011fbcb9d8792d823984b7cfb657b873227f2d64fd8253cbd014a"
     },
     {
       "path": "tools/make-release.js",
