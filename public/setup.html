@@ -4,20 +4,29 @@
 <meta charset="utf-8">
 <title>Dota 2 Overlay - Setup</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/panel.css">
+<link rel="stylesheet" href="/glass.css">
 <link rel="stylesheet" href="/setup.css">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#0b1020">
 </head>
-<body>
-<header>
-  <h1>Dota 2 Stream Overlay <span class="muted small">Setup guide</span></h1>
-  <div class="status"><button class="mini" id="skip">Skip to control panel</button></div>
+<body class="wiz">
+<header class="wtop">
+  <div class="brand"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 4.5v10l-8 4.5-8-4.5V7z"/><path d="M12 8v8M8.5 10l7 4M15.5 10l-7 4"/></svg> Dota 2 Overlay</div>
+  <nav class="sections" id="sections" aria-label="Setup sections"></nav>
+  <button class="mini" id="skip">Skip setup</button>
 </header>
-<div id="dots"></div>
-<div class="wrap">
-  <div id="step"></div>
-  <div class="nav"><button id="back">Back</button><span class="grow"></span><button id="next" class="primary">Next</button></div>
-</div>
+<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+<main class="wmain">
+  <section class="wcard card" id="card">
+    <div id="view" aria-live="polite"></div>
+    <footer class="wfoot">
+      <button id="back">Back</button>
+      <span class="count muted small" id="count"></span>
+      <span class="grow"></span>
+      <button id="next" class="primary">Next</button>
+    </footer>
+  </section>
+</main>
 <script src="/shared.js"></script>
 <script src="/screen-ui.js"></script>
 <script src="/setup.js"></script>

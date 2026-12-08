@@ -53,6 +53,7 @@
   function sizePreview() {
     const box = $('#previewBox'), f = $('#preview'), sc = screenOf(status.screen, tab), S = designSize(sc.w, sc.h);
     const maxW = box.parentElement.clientWidth - 4, maxH = tab === 'portrait' ? 760 : 560;
+    if (maxW < 60) return; // the Layout section is hidden right now; it is sized again when you open it
     const k = Math.min(maxW / S.w, maxH / S.h);
     box.style.width = S.w * k + 'px'; box.style.height = S.h * k + 'px';
     f.style.width = S.w + 'px'; f.style.height = S.h + 'px'; f.style.transform = `scale(${k})`;
@@ -144,7 +145,23 @@
   $('#btnUpdCheck').onclick = async () => { $('#updMsg').textContent = 'Checking...'; showUpdate(await getJson('/api/update/check')); };
   $('#btnWizard').onclick = () => (location.href = '/setup');
 
+  // ---------- sections (one at a time, slide between them) ----------
+  const secs = [...document.querySelectorAll('.sec')], navs = [...document.querySelectorAll('.navb')];
+  let cur = null;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function showSec(id) {
+    const idx = secs.findIndex((s) => s.dataset.sec === id); if (idx < 0) return;
+    const prev = cur == null ? -1 : secs.findIndex((s) => s.dataset.sec === cur);
+    secs.forEach((s, n) => { if (n === idx) { s.hidden = false; s.classList.remove('in-r', 'in-l'); void s.offsetWidth; if (!reduced && prev !== idx) s.classList.add(prev < 0 || idx > prev ? 'in-r' : 'in-l'); } else s.hidden = true; });
+    navs.forEach((b) => b.classList.toggle('on', b.dataset.sec === id));
+    cur = id; history.replaceState(null, '', '#' + id);
+    if (id === 'layout') { sizePreview(); drawWidgets(); }
+  }
+  navs.forEach((b) => (b.onclick = () => showSec(b.dataset.sec)));
+  window.addEventListener('resize', () => { if (cur === 'layout') sizePreview(); });
+
   loadPreview();
+  showSec(secs.some((s) => s.dataset.sec === location.hash.slice(1)) ? location.hash.slice(1) : 'connect');
   poll();
   setInterval(poll, 2500);
 })();
