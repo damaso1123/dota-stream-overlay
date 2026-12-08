@@ -1,6 +1,6 @@
 name: build
 
-# Every push: run the Rust tests.
+# Every push: run the Rust tests and build the Windows + Linux exe (nothing is published).
 # Push a tag like v2.1.0: also build the Windows + Linux exe and publish them as a GitHub Release,
 # which is what the in-app "Update now" button downloads.
 on:
@@ -19,8 +19,7 @@ jobs:
         run: cargo test --locked
 
   build:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: test
+    needs: test   # builds on every push too, so a broken Windows build is caught early; only tags publish
     strategy:
       matrix:
         include:
@@ -48,6 +47,7 @@ jobs:
           path: dist/*
 
   publish:
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
