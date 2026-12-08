@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dota 2 Overlay - Control Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/panel.css">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#171a21">
+</head>
+<body>
+<header>
+  <h1>Dota 2 Stream Overlay <span id="demoTag" class="pill warn" hidden>DEMO MODE</span></h1>
+  <div class="status">
+    <button class="mini" id="btnWizard">Setup guide</button>
+    <span class="pill" id="stVer">v?</span>
+    <span class="pill" id="stGame">Game: waiting</span>
+    <span class="pill" id="stAcc">Account: not connected</span>
+  </div>
+</header>
+
+<div id="updBar" class="upd" hidden></div>
+<main>
+  <section class="col">
+
+    <div class="card">
+      <h2><i>1</i> Connect Dota 2</h2>
+      <p class="muted">Dota sends live match data to this app (Game State Integration). Do this once.</p>
+      <div class="btns">
+        <button id="btnInstall" class="primary">Auto-install config</button>
+        <a class="btn" href="/api/cfg" download>Download .cfg (manual)</a>
+      </div>
+      <div id="installMsg" class="note" hidden></div>
+      <ol class="steps">
+        <li>Steam &gt; Dota 2 &gt; Properties &gt; Launch Options, paste: <code>-gamestateintegration</code> <button class="mini" data-copy="-gamestateintegration">copy</button></li>
+        <li>Restart Dota 2. The pill at the top turns green when a match is sending data.</li>
+      </ol>
+      <p class="muted small">Manual path: <code>...\steamapps\common\dota 2 beta\game\dota\cfg\gamestate_integration\</code> (create the last folder if missing).</p>
+    </div>
+
+    <div class="card">
+      <h2><i>2</i> Connect your account</h2>
+      <p class="muted">Rank, win/loss, recent matches and top heroes come from OpenDota. Launching Dota connects you automatically; or type your ID.</p>
+      <div class="row">
+        <input id="accId" placeholder="Account ID (friend ID) or 17-digit Steam ID">
+        <button id="btnConnect" class="primary">Connect</button>
+      </div>
+      <div id="gsiHint" class="note" hidden></div>
+      <div id="accCard" class="acc" hidden></div>
+      <div id="accErr" class="note bad" hidden></div>
+      <div class="btns">
+        <button id="btnRefresh">Refresh now</button>
+        <button id="btnDisc">Disconnect</button>
+      </div>
+      <p class="muted small">Match history needs Dota 2 &gt; Settings &gt; Options &gt; Social &gt; <b>Expose Public Match Data</b> turned on. Rank can lag a few minutes behind the game.</p>
+      <details><summary>Optional: OpenDota API key</summary>
+        <div class="row"><input id="odKey" placeholder="Only if you hit rate limits (free key at opendota.com/api-keys)" type="password"><button id="btnKey">Save</button></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2><i>3</i> Add to OBS / TikTok LIVE Studio</h2>
+      <div class="urlrow"><div><b>Landscape</b> <span class="muted">1920 x 1080</span><code id="urlL"></code></div><button class="mini" data-copy-el="urlL">copy</button></div>
+      <div class="urlrow"><div><b>Portrait</b> <span class="muted">1080 x 1920</span><code id="urlP"></code></div><button class="mini" data-copy-el="urlP">copy</button></div>
+      <h3>OBS</h3>
+      <p class="small">Sources &gt; + &gt; <b>Browser</b> &gt; paste the URL &gt; set Width/Height to the size above. Leave "Custom CSS" empty. For portrait, make a 1080x1920 canvas (Settings &gt; Video).</p>
+      <h3>TikTok LIVE Studio</h3>
+      <p class="small">Sources &gt; + &gt; <b>Link</b> &gt; paste the URL. If it shows as a tiny box, or disappears during a battle / co-host, use the reliable route: add the overlay in OBS, press <b>Start Virtual Camera</b>, then in TikTok LIVE Studio add a <b>Camera</b> source and pick <b>OBS Virtual Camera</b> (1080x1920 for portrait).</p>
+    </div>
+
+    <div class="card">
+      <h2><i>4</i> Session and MMR</h2>
+      <p class="muted">Dota does not share your MMR with apps, so you set it once and the overlay tracks the change.</p>
+      <div class="row">
+        <input id="mmrVal" type="number" placeholder="Current MMR">
+        <button id="btnMmrSet">Set</button>
+        <button data-mmr="-25">-25</button><button data-mmr="25">+25</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="mmrAuto"> Auto +/- after each match, by <input id="mmrStep" type="number" value="25" style="width:64px"> MMR</label>
+      <div class="btns"><button id="btnReset">Start new session (reset W/L)</button></div>
+    </div>
+
+  </section>
+
+  <section class="col wide">
+    <div class="card">
+      <h2>Layout editor</h2>
+      <div class="tabs"><button data-tab="portrait" class="on">Portrait 9:16</button><button data-tab="landscape">Landscape 16:9</button>
+        <span class="grow"></span><label class="chk tight"><input type="checkbox" id="chkCal"> safe-zone guides</label><button id="btnLayoutReset" class="mini">reset layout</button></div>
+      <p class="muted small">Drag widgets to move them. Mouse wheel over a widget resizes it. Changes save instantly and update OBS / TikTok live. Preview uses demo data.</p>
+      <div id="previewBox"><iframe id="preview" title="preview"></iframe></div>
+    </div>
+
+    <div class="card">
+      <h2>Screen setup <span class="muted small" id="scrName"></span></h2>
+      <p class="muted small">Tell the overlay your screen size and where your game capture goes. Widgets rearrange around it automatically. The blue dashed box in the preview above is your game: drag it, drag its corner to resize.</p>
+      <div id="screenUi"></div>
+    </div>
+
+    <div class="card">
+      <h2>Widgets <span class="muted small" id="tabName"></span></h2>
+      <div id="widgetList"></div>
+    </div>
+
+    <div class="card two">
+      <div>
+        <h2>Look</h2>
+        <div class="row"><label>Accent <input type="color" id="colA"></label><label>Accent 2 <input type="color" id="colB"></label>
+          <label class="grow">Panel opacity <input type="range" id="opacity" min="0.3" max="1" step="0.05"></label></div>
+      </div>
+      <div>
+        <h2>Test alerts</h2>
+        <div class="btns">
+          <button data-alert='{"kind":"multi","title":"TRIPLE KILL","sub":"Killing Spree"}'>Triple kill</button>
+          <button data-alert='{"kind":"death","title":"YOU DIED","sub":"Buyback 1890g"}'>Death</button>
+          <button data-alert='{"kind":"rosh","title":"ROSHAN SLAIN","sub":"Respawn window 8:00 - 11:00"}'>Roshan</button>
+          <button data-alert='{"kind":"win","title":"VICTORY","sub":"GG"}'>Victory</button>
+          <button data-alert='{"kind":"custom","title":"NEW FOLLOWER","sub":"thanks for the follow"}'>Custom</button>
+        </div>
+        <p class="muted small">Other tools (Stream Deck, TikFinity...) can pop alerts too: <code>POST /api/alert</code> with <code>{"title","sub"}</code>.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Updates</h2>
+      <p class="muted small">Current version <b id="verNow">?</b>. <span id="updMsg"></span></p>
+      <div class="row"><input id="updUrl" placeholder="Update address (the folder URL where manifest.json is hosted)"><button id="btnUpdSave">Save</button></div>
+      <div class="btns"><button id="btnUpdCheck">Check for updates</button><button id="btnUpdApply" class="primary" hidden>Update now</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Troubleshooting</h2>
+      <details><summary>Overlay is blank / not moving</summary><p class="small">Open the overlay URL in your normal browser. If it shows, the problem is the OBS/TikTok source size or URL. If nothing shows, this app is not running (keep its black window open).</p></details>
+      <details><summary>"Game: waiting for Dota" never turns green</summary><p class="small">1) Press <b>Auto-install config</b> in the setup guide. 2) Steam &gt; Dota 2 &gt; Properties &gt; Launch Options: <code>-gamestateintegration</code>. 3) Fully restart Dota. Data only flows while you are in a match or hero demo.</p></details>
+      <details><summary>Widgets cover my game</summary><p class="small">Use Screen setup: choose a preset (Fit width, 2x zoom...) and keep "Auto-arrange" on. The stack of widgets sits below the dashed game box.</p></details>
+      <details><summary>TikTok LIVE Studio shows the overlay tiny or it vanishes</summary><p class="small">Known TikTok Studio bug with Link sources. Build the scene in OBS, press Start Virtual Camera, and add <b>OBS Virtual Camera</b> as a Camera source in TikTok.</p></details>
+    </div>
+
+    <div class="card">
+      <h2>Debug: what is Dota sending?</h2>
+      <p class="muted small">Handy for learning how GSI works, or if a number looks wrong.</p>
+      <button id="btnRaw">Show last raw payload</button>
+      <pre id="raw" hidden></pre>
+    </div>
+  </section>
+</main>
+<script src="/shared.js"></script>
+<script src="/screen-ui.js"></script>
+<script src="/panel.js"></script>
+</body>
+</html>

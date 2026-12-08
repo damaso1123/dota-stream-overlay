@@ -1,0 +1,106 @@
+{
+  "version": "2.0.0",
+  "notes": "First public release",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "19b3e5d45a4a94a676eb3d7b30763d68b33fc8f677de3c65e5170e315378d18a"
+    },
+    {
+      "path": "lib/gsi-install.js",
+      "sha256": "0834dd003f59bc7c6feb3601c9318e6f47f5a6046e713e4510d5b054f2dfed76"
+    },
+    {
+      "path": "lib/gsi.js",
+      "sha256": "1fbcfe38fc039147e712efcf4c18fd47c024b1b70565578930e75fd5ddbfdb0b"
+    },
+    {
+      "path": "lib/mock.js",
+      "sha256": "f43e76eedf39f231651a397edd77811477c1b84c699b08faae5fc76a6857abd8"
+    },
+    {
+      "path": "lib/opendota.js",
+      "sha256": "cd109a84cc0b5ba83f6b939fb56dcf27a081e32385f5a501d0c8cbdbb1f71ca1"
+    },
+    {
+      "path": "lib/updater.js",
+      "sha256": "c915a71f8e7b14c30f777ab1aff0121a10b9690088bbff34bb7ebf928b02a46b"
+    },
+    {
+      "path": "package.json",
+      "sha256": "446973979d80fb9ad8b860a7de40ae5901893bc0b562206fced9ee0bc892f5d9"
+    },
+    {
+      "path": "public/icon-192.png",
+      "sha256": "1b946f31574db035c72dec8db6250928c9f972690a032c2033f586edef61a703"
+    },
+    {
+      "path": "public/icon-512.png",
+      "sha256": "7eb08babf4fb6310b32f0333fcf3f15f7b1fc43c8e1fddb9f3ddc05a2bee9c8a"
+    },
+    {
+      "path": "public/icon.svg",
+      "sha256": "1c5264f921438c327012d66e8d5399c3b56555539ec3a098e80e1819836543d6"
+    },
+    {
+      "path": "public/manifest.webmanifest",
+      "sha256": "da635f5ff6b0289133ecebdb5b2d032ed9df02557cd21837d14edaa64ea32315"
+    },
+    {
+      "path": "public/overlay.css",
+      "sha256": "253da6712f26b5b4d928f43abe52bfc60e7bfae0560b104c559720ad9a85ad3b"
+    },
+    {
+      "path": "public/overlay.html",
+      "sha256": "6a8de18c04294b1c3f15556ca0ff44c9578393e54d7477ba915791f819a9f252"
+    },
+    {
+      "path": "public/overlay.js",
+      "sha256": "64fbe8162a2c2605c28839436ea8036e64019ae9ecd4b1d71e9ba46828c595c3"
+    },
+    {
+      "path": "public/panel.css",
+      "sha256": "0c57e9ccc6af94fe0ffd6e805ad81b70e7fa8146d7319dca27d56d0d669e7ada"
+    },
+    {
+      "path": "public/panel.html",
+      "sha256": "d1731a10c8909932a27cac946c74f7796e23b5904b7787332bc63a9e2f932e15"
+    },
+    {
+      "path": "public/panel.js",
+      "sha256": "2921f2074fb2d5628d04000f1fc866b339f8f499b7c8c81c784fa04f254f5979"
+    },
+    {
+      "path": "public/screen-ui.js",
+      "sha256": "2456f9c0167e4dfafed088a7d02fdabb06057854a31983624c29f456425553e1"
+    },
+    {
+      "path": "public/setup.css",
+      "sha256": "63fb5639eaeee1dbfbf75d76212e5e4551fffe335337b932f101cab23d7648d6"
+    },
+    {
+      "path": "public/setup.html",
+      "sha256": "66d7883d8c545d6541dde1fc26896b01ea6422d679481a3333e311f32b03bfa9"
+    },
+    {
+      "path": "public/setup.js",
+      "sha256": "ac9760b790a9d7ee16a6d7018f1f7abc5fce66ffc72320fb8f9860a803aca442"
+    },
+    {
+      "path": "public/shared.js",
+      "sha256": "d1168e9b7d504e028829defcf00fe488bcfa2a65997f0d20b84a4644f19376b1"
+    },
+    {
+      "path": "server.js",
+      "sha256": "9ac26b453c35911c80a79b767d44b97130ac46ab234a25952de7c9143433ac62"
+    },
+    {
+      "path": "tools/make-release.js",
+      "sha256": "24279e23ed664fdef89d33a84fd964a5f314787bb6548ab2a44193b1f2812ce5"
+    },
+    {
+      "path": "tools/simulate.js",
+      "sha256": "a6bdd1a7fd23887a729f1b8d33eb9814f600100ee41a3e9ebc8bc54f0b2061e9"
+    }
+  ]
+}

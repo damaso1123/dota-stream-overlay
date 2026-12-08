@@ -1,0 +1,3 @@
+data/*.json
+*.zip
+node_modules/
