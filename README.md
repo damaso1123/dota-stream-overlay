@@ -2,6 +2,9 @@
 
 Works in **OBS** and **TikTok LIVE Studio**. No npm install, no dependencies: just Node.js 18+.
 
+## Rust version (single .exe)
+The branch `rust-port` has the same server written in Rust: one ~3 MB exe, no Node.js. See `rust/README.md`. This Node version keeps working.
+
 ## Quick start (Windows)
 Download this repo (green **Code** button > **Download ZIP**) and unzip it, then:
 1. Put the folder anywhere (e.g. `Documents\DotaOverlay`).

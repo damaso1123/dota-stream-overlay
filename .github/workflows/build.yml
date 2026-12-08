@@ -1,0 +1,63 @@
+name: build
+
+# Every push: run the Rust tests.
+# Push a tag like v2.1.0: also build the Windows + Linux exe and publish them as a GitHub Release,
+# which is what the in-app "Update now" button downloads.
+on:
+  push:
+    branches: [main, rust-port]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        working-directory: rust
+        run: cargo test --locked
+
+  build:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            built: rust/target/release/dota-overlay.exe
+            asset: dota-overlay-windows-x64.exe
+          - os: ubuntu-latest
+            built: rust/target/release/dota-overlay
+            asset: dota-overlay-linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build release exe
+        working-directory: rust
+        run: cargo build --release --locked
+      - name: Name it and write its checksum
+        shell: bash
+        run: |
+          mkdir dist
+          cp "${{ matrix.built }}" "dist/${{ matrix.asset }}"
+          cd dist && sha256sum "${{ matrix.asset }}" > "${{ matrix.asset }}.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/* --repo "${{ github.repository }}" --title "${{ github.ref_name }}" --generate-notes

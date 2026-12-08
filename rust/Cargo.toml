@@ -1,0 +1,23 @@
+[package]
+name = "dota-overlay"
+version = "2.1.0"
+edition = "2021"
+description = "Dota 2 stream overlay server (OBS + TikTok LIVE Studio). Single exe, no Node.js needed."
+
+[dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
+axum = { version = "0.7", default-features = false, features = ["http1", "tokio"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures-util = "0.3"
+serde_json = "1"
+ureq = { version = "2", features = ["json", "native-certs"] } # native-certs: trust the OS certificate store (antivirus / company proxies)
+sha2 = "0.10"
+rust-embed = "8"
+rand = "0.8"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

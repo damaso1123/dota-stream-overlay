@@ -1,3 +1,4 @@
 data/*.json
 *.zip
 node_modules/
+rust/target/
