@@ -70,14 +70,17 @@
   const fmtNum = (n) => (n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
-  const initials = (s) => String(s).split(/[_\s]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 3).toUpperCase();
+  const initials = (s) => String(s).split(/[_\s]+/).filter(Boolean).map((w) => w[0]).join('').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3).toUpperCase(); // letters/digits only: it ends up inside a style attribute
+  // A missing picture removes itself so the text fallback underneath shows (done here, not with an inline
+  // onerror="...", because the page's Content-Security-Policy forbids inline scripts).
+  document.addEventListener('error', (e) => { if (e.target && e.target.tagName === 'IMG') e.target.remove(); }, true);
   const pretty = (s) => String(s).split('_').map((w) => w[0] ? w[0].toUpperCase() + w.slice(1) : '').join(' ');
 
   /** Image with a text fallback underneath (so offline / missing art still looks intentional). */
   function art(kind, short, label) {
     const folder = { hero: 'heroes', item: 'items', ability: 'abilities' }[kind];
     const src = `${CDN}/${folder}/${encodeURIComponent(short)}.png`;
-    const img = short ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : '';
+    const img = short ? `<img src="${src}" alt="" loading="lazy">` : '';
     return `<span class="art art-${kind}" style="--i:'${esc(initials(label || short || '?'))}'">${img}</span>`;
   }
 

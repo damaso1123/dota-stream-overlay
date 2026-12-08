@@ -8,7 +8,20 @@ Download `dota-overlay-windows-x64.exe` from the Releases page, put it in its ow
 It installs the Dota config, opens the setup window, and keeps its console open while you stream.
 Settings are saved in a `data` folder next to the exe. Updates: panel > Updates > Update now.
 
-Flags (only needed for testing): `--demo` fake OpenDota, `--port 3738`, `--data DIR`, `--no-open`, `--install-gsi [dir]`.
+Flags (only needed for testing): `--demo` fake OpenDota, `--port 3738`, `--data DIR`, `--no-open`, `--install-gsi [dir]`, `--update-repo owner/name` (for forks).
+
+## Security
+The app runs a small web server on your own PC, so it is built to resist attacks from websites you visit while it is running:
+
+- **Only this app can talk to it.** Every request must carry the right `Host` and, if a browser sent one, the right `Origin`. Other websites and DNS-rebinding tricks get `403` (`request_allowed` in `server.rs`).
+- **Dota must prove itself.** Setup writes a random 128-bit token into Dota's config file. Game data without it is rejected with `401`, and the token is stripped from everything the app stores or shows.
+- **The update source is fixed.** Updates come only from the GitHub repo set at start-up (`--update-repo`), never from the browser. The connection must be https, the files must live under that repo's own `/releases/download/` address, and the download must match its SHA-256 before the exe is swapped.
+- **No arbitrary file writes.** Over HTTP the Dota config is only written to the auto-detected Steam folder.
+- **Everything is validated.** Each settings change is merged into a copy and kept only if the whole thing still looks right (`valid_settings`); bad values get `400`. Bodies are capped at 1 MB and `/events` at 50 connections.
+- **Strict page rules.** A Content-Security-Policy blocks inline scripts; pages can't be framed or sniffed.
+- **It keeps running.** A crash in one request can't poison the shared state and freeze the rest, and settings are written atomically (and as owner-only on Linux/macOS).
+
+Found a problem? Open an issue on GitHub.
 
 ## Build it
 ```

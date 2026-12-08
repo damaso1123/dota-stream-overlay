@@ -290,6 +290,9 @@ impl Tracker {
         if let Some(events) = live["events"].as_array() {
             for ev in events {
                 let key = ["event_type", "game_time", "player_id", "team"].map(|k| js_string(&ev[k])).join("|");
+                if self.seen.len() > 5000 {
+                    self.seen.clear(); // a match produces a handful of events; this is just a safety cap on memory
+                }
                 if !self.seen.insert(key) || first {
                     continue; // already seen, or an old event from before we started watching
                 }

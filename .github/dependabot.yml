@@ -1,0 +1,11 @@
+# Weekly check for newer versions of the Rust libraries and the GitHub Actions the build uses.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /rust
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

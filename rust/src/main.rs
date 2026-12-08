@@ -3,7 +3,7 @@
 //! Run:  dota-overlay              double-click: installs the Dota config, opens the setup window
 //!       dota-overlay --demo       fake OpenDota; use tools/simulate.js (Node) to fake a match
 //!       dota-overlay --install-gsi [dota cfg folder]
-//! Flags: --port N  --host IP  --data DIR  --open  --auto-install  --no-open
+//! Flags: --port N  --host IP  --data DIR  --open  --auto-install  --no-open  --update-repo owner/name
 
 mod gsi;
 mod installer;
@@ -47,11 +47,20 @@ async fn main() {
 
     let od_base = if demo { format!("http://127.0.0.1:{port}/mock/api") } else { "https://api.opendota.com/api".to_string() };
     let settings_file = data_dir.join(if demo { "settings.demo.json" } else { "settings.json" });
-    let app = server::new_app(server::Cfg { port, demo, data_dir, settings_file, od_base });
+    // Updates come from exactly one GitHub repo, chosen here (forks: --update-repo you/your-fork). Never from the browser.
+    let update_repo = opt("--update-repo").unwrap_or_else(|| updater::DEFAULT_REPO.to_string());
+    if !updater::valid_repo(&update_repo) {
+        eprintln!("--update-repo must look like owner/name");
+        std::process::exit(2);
+    }
+    if !matches!(host.as_str(), "127.0.0.1" | "localhost" | "::1") {
+        println!("\n  WARNING: listening on {host}. Other devices on your network can reach this app.\n");
+    }
+    let app = server::new_app(server::Cfg { port, host: host.clone(), update_repo, demo, data_dir, settings_file, od_base });
 
     // --install-gsi: write the Dota config and quit
     if flag("--install-gsi") {
-        let token = app.inner.lock().unwrap().settings["token"].as_str().unwrap_or("").to_string();
+        let token = app.lock().settings["token"].as_str().unwrap_or("").to_string();
         let r = installer::install(port, &token, opt("--install-gsi").as_deref());
         if r["ok"] == true {
             println!("GSI config written to:\n  {}\nNow add  -gamestateintegration  to Dota 2's Steam launch options and restart Dota.", r["file"].as_str().unwrap_or(""));
@@ -85,7 +94,6 @@ async fn main() {
     let serving = tokio::spawn(axum::serve(listener, server::router(app.clone())).into_future());
 
     server::write_settings_now(&app);
-    server::load_heroes(&app).await;
 
     // background jobs
     {
@@ -115,14 +123,18 @@ async fn main() {
                 server::check_update(&a).await;
             }
         });
-        if app.inner.lock().unwrap().settings["accountId"].is_string() {
-            let a = app.clone();
-            tokio::spawn(async move { server::refresh_account(&a).await });
-        }
+        // The hero list and your account load in the background, so the window opens straight away.
+        let a = app.clone();
+        tokio::spawn(async move {
+            server::load_heroes(&a).await;
+            if a.lock().settings["accountId"].is_string() {
+                server::refresh_account(&a).await;
+            }
+        });
     }
 
     if auto_install {
-        let token = app.inner.lock().unwrap().settings["token"].as_str().unwrap_or("").to_string();
+        let token = app.lock().settings["token"].as_str().unwrap_or("").to_string();
         let r = installer::install(port, &token, None);
         match r["file"].as_str() {
             Some(f) if r["ok"] == true => println!("  GSI config installed: {f}"),
@@ -130,7 +142,7 @@ async fn main() {
         }
     }
     if open {
-        let done = app.inner.lock().unwrap().settings["setupDone"] == true;
+        let done = app.lock().settings["setupDone"] == true;
         server::open_app(&format!("http://localhost:{port}/{}", if done { "panel" } else { "setup" }));
     }
 
