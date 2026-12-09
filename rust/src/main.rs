@@ -140,7 +140,12 @@ async fn main() {
             let mut t = tokio::time::interval(Duration::from_secs(6 * 3600)); // look for a new release at start and every 6h
             loop {
                 t.tick().await;
-                server::check_update(&a).await;
+                let info = server::check_update(&a).await;
+                // Install by itself, but only when you are not in a match (and the app restarts on its own).
+                let idle = { let g = a.lock(); g.settings["autoUpdate"] == true && g.live["mode"] != "playing" };
+                if idle && info["available"] == true {
+                    let _ = server::apply_update(&a).await;
+                }
             }
         });
         // The hero list and your account load in the background, so the window opens straight away.

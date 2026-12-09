@@ -142,9 +142,11 @@
       <div class="btns"><button id="btnUpdCheck">Check for updates</button><button id="btnUpdApply" class="primary" hidden>Update now</button></div>
     </div>
     <div class="card">
-      <h2>Stop the overlay</h2>
-      <p class="muted small">The overlay runs quietly in the background, even after you close this window, so your stream keeps working. Press Quit when you are done streaming. Double-click the exe any time to open this panel again.</p>
-      <div class="btns"><button id="btnQuit" class="danger">Quit the overlay</button></div>
+      <h2>Closing and updates</h2>
+      <p class="muted small">When this is On, closing this window also stops the overlay, so there is nothing else to switch off. Keep this window open (minimised is fine) while you stream. Turn it Off if you want the overlay to keep running with this window closed, then use the Quit button.</p>
+      <div class="btns"><span>Closing this window stops everything</span> <button id="btnQuitClose" class="mini">On</button></div>
+      <div class="btns" style="margin-top:8px"><span>Install updates by itself (not during a match)</span> <button id="btnAutoUpd" class="mini">On</button></div>
+      <div class="btns" style="margin-top:12px"><button id="btnQuit" class="danger">Quit the overlay now</button></div>
     </div>
     <div class="card">
       <h2>Troubleshooting</h2>

@@ -1,5 +1,8 @@
 /* panel.js - the control panel. Plain DOM + fetch; every button is one POST to the server. */
 (() => {
+  // Closing this window stops the whole app (when the switch below is on). The page tells the app as it goes away; a refresh reopens at once.
+  fetch('/api/ui/open', { method: 'POST' }).catch(() => {});
+  addEventListener('pagehide', (e) => { if (!e.persisted) navigator.sendBeacon('/api/ui/closing'); });
   const { WIDGETS, MODES, esc, rankName, screenOf, designSize } = window.DO;
   const $ = (s) => document.querySelector(s);
   const post = (u, b) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}) }).then((r) => r.json());
@@ -118,6 +121,7 @@
     if (!focused($('#mmrStep'))) $('#mmrStep').value = status.mmr.perMatch;
     if (status.theme) { $('#colA').value = status.theme.accent; $('#colB').value = status.theme.accent2; $('#opacity').value = status.theme.opacity; }
     $('#chkCal').checked = !!status.calibrate;
+    for (const [id, key] of [['btnQuitClose', 'quitOnClose'], ['btnAutoUpd', 'autoUpdate']]) { const b = $('#' + id); b.textContent = status[key] ? 'On' : 'Off'; b.classList.toggle('primary', !!status[key]); }
     $('#stVer').textContent = 'v' + status.version; $('#verNow').textContent = status.version;
     $('#updSrc').textContent = status.updateUrl || 'not configured';
     showUpdate(status.update);
@@ -142,6 +146,8 @@
   }
   $('#btnUpdApply').onclick = applyUpdate;
   document.addEventListener('click', (e) => { if (e.target.id === 'barUpd') applyUpdate(); });
+  $('#btnQuitClose').onclick = () => post('/api/settings', { quitOnClose: !(status.quitOnClose) }).then(poll);
+  $('#btnAutoUpd').onclick = () => post('/api/settings', { autoUpdate: !(status.autoUpdate) }).then(poll);
   $('#btnQuit').onclick = async () => {
     if (!confirm('Stop the overlay? Your stream overlay and the Dota connection will stop until you open the exe again.')) return;
     try { await post('/api/quit'); } catch (e) { /* the app may already be gone */ }

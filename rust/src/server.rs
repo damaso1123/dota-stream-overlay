@@ -74,6 +74,7 @@ pub struct App {
     pub inner: Mutex<Inner>,
     pub tx: broadcast::Sender<Msg>,
     sse_clients: AtomicUsize, // open /events connections (capped so a runaway page can't exhaust memory)
+    ui_open: AtomicUsize,     // control-panel windows currently open (OBS sources and previews do not count)
 }
 impl App {
     /// Lock the shared state. If some earlier task panicked while holding it, keep going with the data anyway
@@ -101,6 +102,8 @@ fn default_settings() -> Value {
         "mmr": { "current": null, "perMatch": 25, "auto": false },
         "session": { "wins": 0, "losses": 0, "startedAt": now_ms(), "startMmr": null, "results": [], "lastCounted": null },
         "setupDone": false,
+        "quitOnClose": true, // closing the control panel window stops the whole app
+        "autoUpdate": true,  // install new versions by itself when you are not in a match
         "platform": "both", // tiktok | obs | both (chosen in the setup wizard)
         "screen": { "src": { "w": 1920, "h": 1080 }, "landscape": {}, "portrait": {} }, // output size, game-capture box, auto-arrange
         "widgets": { "landscape": {}, "portrait": {} }, // overrides of {on, mode} per widget (defaults live in public/shared.js)
@@ -122,7 +125,7 @@ pub fn load_settings(file: &std::path::Path) -> Value {
     if !valid_settings(&s) {
         let fresh = default_settings();
         let token = s["token"].clone();
-        for k in ["theme", "mmr", "calibrate", "setupDone", "platform", "opendotaKey", "screen", "widgets", "layout"] {
+        for k in ["theme", "mmr", "calibrate", "setupDone", "platform", "opendotaKey", "screen", "widgets", "layout", "quitOnClose", "autoUpdate"] {
             let mut probe = fresh.clone();
             probe[k] = s[k].clone();
             if !valid_settings(&probe) {
@@ -147,6 +150,7 @@ pub fn new_app(cfg: Cfg) -> Shared {
         cfg,
         tx,
         sse_clients: AtomicUsize::new(0),
+        ui_open: AtomicUsize::new(0),
         inner: Mutex::new(Inner {
             settings,
             live: disconnected(),
@@ -189,6 +193,9 @@ pub fn valid_settings(s: &Value) -> bool {
         return false;
     }
     if !m.is_object() || !(m["current"].is_null() || is_num(&m["current"], -1000.0, 20000.0)) || !is_num(&m["perMatch"], 0.0, 500.0) || !m["auto"].is_boolean() {
+        return false;
+    }
+    if !s["quitOnClose"].is_boolean() || !s["autoUpdate"].is_boolean() {
         return false;
     }
     if !s["calibrate"].is_boolean() || !s["setupDone"].is_boolean() || !matches!(s["platform"].as_str(), Some("tiktok" | "obs" | "both")) {
@@ -621,7 +628,7 @@ async fn api_status(State(app): State<Shared>) -> Response {
         "accountId": s["accountId"], "accountError": g.account_error,
         "mode": g.live["mode"], "phase": g.live["phase"], "calibrate": s["calibrate"], "mmr": s["mmr"], "theme": s["theme"],
         "opendotaKey": truthy(&s["opendotaKey"]), "widgets": s["widgets"], "screen": s["screen"],
-        "setupDone": s["setupDone"], "platform": s["platform"],
+        "setupDone": s["setupDone"], "platform": s["platform"], "quitOnClose": s["quitOnClose"], "autoUpdate": s["autoUpdate"],
         "version": updater::current_version(), "updateUrl": app.cfg.update_repo,
         "update": g.update_info,
     }))
@@ -673,7 +680,7 @@ async fn api_settings(State(app): State<Shared>, body: Bytes) -> Response {
         let mut g = app.lock();
         // partial update into a COPY; only these keys are allowed (the update source and file paths are not among them on purpose)
         let mut next = g.settings.clone();
-        for k in ["theme", "widgets", "layout", "mmr", "calibrate", "opendotaKey", "screen", "setupDone", "platform"] {
+        for k in ["theme", "widgets", "layout", "mmr", "calibrate", "opendotaKey", "screen", "setupDone", "platform", "quitOnClose", "autoUpdate"] {
             if let Some(v) = b.get(k) {
                 if v.is_object() && next[k].is_object() {
                     deep_merge(&mut next[k], v);
@@ -770,23 +777,50 @@ pub async fn check_update(app: &Shared) -> Value {
 async fn api_update_check(State(app): State<Shared>) -> Response {
     json_resp(StatusCode::OK, check_update(&app).await)
 }
+/// Download, check and swap the exe, then start the new copy and stop this one. Returns (new version, restarting).
+pub async fn apply_update(app: &Shared) -> Result<(String, bool), String> {
+    let repo = repo_setting(app);
+    let version = tokio::task::spawn_blocking(move || updater::apply(&repo)).await.unwrap_or_else(|e| Err(e.to_string()))?;
+    let updated = version != updater::current_version();
+    if updated {
+        write_settings_now(app);
+        tokio::spawn(async {
+            tokio::time::sleep(Duration::from_millis(800)).await; // let the response reach the browser first
+            updater::spawn_new_copy();
+            std::process::exit(0);
+        });
+    }
+    Ok((version, updated))
+}
+
 async fn api_update_apply(State(app): State<Shared>) -> Response {
-    let repo = repo_setting(&app);
-    let r = tokio::task::spawn_blocking(move || updater::apply(&repo)).await.unwrap_or_else(|e| Err(e.to_string()));
-    match r {
-        Ok(version) => {
-            let updated = version != updater::current_version();
-            if updated {
-                tokio::spawn(async {
-                    tokio::time::sleep(Duration::from_millis(800)).await; // let the response reach the browser first
-                    updater::spawn_new_copy();
-                    std::process::exit(0);
-                });
-            }
-            json_resp(StatusCode::OK, json!({ "ok": true, "restarting": updated, "updated": if updated { 1 } else { 0 }, "version": version }))
-        }
+    match apply_update(&app).await {
+        Ok((version, updated)) => json_resp(StatusCode::OK, json!({ "ok": true, "restarting": updated, "updated": if updated { 1 } else { 0 }, "version": version })),
         Err(e) => json_resp(StatusCode::INTERNAL_SERVER_ERROR, json!({ "ok": false, "error": e })),
     }
+}
+
+/// A control-panel window just loaded.
+async fn api_ui_open(State(app): State<Shared>) -> Response {
+    app.ui_open.fetch_add(1, Ordering::SeqCst);
+    ok()
+}
+
+/// A control-panel window is closing (the page tells us as it goes away). If it was the last one and no new one opens within a few
+/// seconds (a refresh opens one straight away), the whole app stops, so there is no separate Quit step.
+async fn api_ui_closing(State(app): State<Shared>) -> Response {
+    let was_last = app.ui_open.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1)).map_or(false, |prev| prev == 1);
+    if was_last && app.lock().settings["quitOnClose"] == true {
+        let app = app.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(4)).await;
+            if app.ui_open.load(Ordering::SeqCst) == 0 && app.lock().settings["quitOnClose"] == true {
+                write_settings_now(&app);
+                std::process::exit(0);
+            }
+        });
+    }
+    ok()
 }
 async fn api_install_gsi(State(app): State<Shared>, body: Bytes) -> Response {
     let _ = body; // no options accepted: a web page must never choose where files get written
@@ -864,6 +898,8 @@ pub fn router(app: Shared) -> Router {
         .route("/api/connect", post(api_connect))
         .route("/api/open", post(api_open))
         .route("/api/quit", post(api_quit))
+        .route("/api/ui/open", post(api_ui_open))
+        .route("/api/ui/closing", post(api_ui_closing))
         .route("/api/disconnect", post(api_disconnect))
         .route("/api/refresh", post(api_refresh))
         .route("/api/settings", post(api_settings))
@@ -989,6 +1025,7 @@ mod tests {
             cfg: cfg("127.0.0.1"),
             tx,
             sse_clients: AtomicUsize::new(0),
+        ui_open: AtomicUsize::new(0),
             inner: Mutex::new(Inner {
                 settings: default_settings(),
                 live: disconnected(),
@@ -1022,6 +1059,7 @@ mod tests {
             cfg: cfg("127.0.0.1"),
             tx,
             sse_clients: AtomicUsize::new(0),
+        ui_open: AtomicUsize::new(0),
             inner: Mutex::new(Inner {
                 settings: default_settings(), live: disconnected(), last_gsi_at: 0, last_raw: Value::Null, account: Value::Null, account_error: None,
                 heroes: json!({}), last_match: Value::Null, update_info: Value::Null, tracker: Tracker::new(), bc_pending: false, save_pending: false,

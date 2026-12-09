@@ -6,7 +6,7 @@ A Dota 2 overlay for streamers. Works in **OBS** and **TikTok LIVE Studio**. One
 1. Go to the [**Releases**](../../releases/latest) page and download `dota-overlay-windows-x64.exe`.
 2. Put it in its own folder (e.g. `Documents\DotaOverlay`) and double-click it. First time only, it writes the Dota config and opens the **setup guide** in an app-style window.
 3. Follow the 7 steps: pick TikTok / OBS, connect Dota, connect your account, choose screen size, place your game capture, copy the overlay link into OBS or TikTok LIVE Studio.
-4. There is no black window: the overlay runs quietly in the background (even after you close the control panel). Next time you just double-click the exe again and the control panel opens. Stop it with **Quit** in the control panel (Updates and help).
+4. There is no black window. **Closing the control panel closes the whole overlay** (turn that off in the panel under Closing and updates if you want it to keep running with the panel closed). Next time just double-click the exe again. New versions install by themselves when you are not in a match, and the app restarts on its own.
 
 Windows may show a "SmartScreen" warning because the exe is new and unsigned: click **More info > Run anyway**. You can read every line of the code in this repo, and CI builds the exe from it.
 
