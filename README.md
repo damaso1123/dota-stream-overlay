@@ -6,7 +6,7 @@ A Dota 2 overlay for streamers. Works in **OBS** and **TikTok LIVE Studio**. One
 1. Go to the [**Releases**](../../releases/latest) page and download `dota-overlay-windows-x64.exe`.
 2. Put it in its own folder (e.g. `Documents\DotaOverlay`) and double-click it. First time only, it writes the Dota config and opens the **setup guide** in an app-style window.
 3. Follow the 7 steps: pick TikTok / OBS, connect Dota, connect your account, choose screen size, place your game capture, copy the overlay link into OBS or TikTok LIVE Studio.
-4. Keep the black window open while you stream. Next time you just double-click the exe again and the control panel opens directly.
+4. There is no black window: the overlay runs quietly in the background (even after you close the control panel). Next time you just double-click the exe again and the control panel opens. Stop it with **Quit** in the control panel (Updates and help).
 
 Windows may show a "SmartScreen" warning because the exe is new and unsigned: click **More info > Run anyway**. You can read every line of the code in this repo, and CI builds the exe from it.
 
@@ -60,7 +60,7 @@ This app runs a small web server on your own PC, so it is built to resist attack
 - Roshan/Aegis use Dota's `events`/`roshan_state` fields. If a timer looks off, open the panel's "Debug" section to see the raw payload.
 - Hero/item art loads from Valve's CDN; if offline it falls back to text tiles.
 - Match history needs "Expose Public Match Data" enabled in Dota.
-- The Windows exe is built by GitHub Actions; if something breaks on your PC, open an issue with the black window's text.
+- The Windows exe is built by GitHub Actions; if something breaks on your PC, open an issue and describe what you see (start the exe from a terminal to see its log).
 
 ## Node.js version (alternative)
 The original version of this app is still here and kept working: `server.js`, `lib/`, `start.bat`, `start.sh`. It needs Node.js 18+ (`start.bat` installs it for you) and updates itself from `manifest.json` in this repo. Use it if you want to edit the server without a Rust toolchain: `node server.js --demo`.

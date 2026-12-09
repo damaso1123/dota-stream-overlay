@@ -142,6 +142,11 @@
   }
   $('#btnUpdApply').onclick = applyUpdate;
   document.addEventListener('click', (e) => { if (e.target.id === 'barUpd') applyUpdate(); });
+  $('#btnQuit').onclick = async () => {
+    if (!confirm('Stop the overlay? Your stream overlay and the Dota connection will stop until you open the exe again.')) return;
+    try { await post('/api/quit'); } catch (e) { /* the app may already be gone */ }
+    document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;font:600 20px system-ui;color:#cfd6e6;text-align:center">The overlay has stopped.<br><span style="font-weight:400;font-size:14px;opacity:.7">You can close this window. Double-click the exe to start it again.</span></div>';
+  };
   $('#btnUpdCheck').onclick = async () => { $('#updMsg').textContent = 'Checking...'; showUpdate(await getJson('/api/update/check')); };
   $('#btnWizard').onclick = () => (location.href = '/setup');
 

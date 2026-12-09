@@ -273,7 +273,7 @@
         <div class="check ${status.gsiConnected ? 'ok' : ''}"><span class="dot"></span>Dota 2 ${status.gsiConnected ? 'connected' : 'will connect when you start a match'}</div>
         <div class="check ${status.accountId ? 'ok' : ''}"><span class="dot"></span>Account ${status.accountId ? 'connected' : 'not connected (optional)'}</div>
         <div class="check ok"><span class="dot"></span>Stream size ${sc.w} × ${sc.h}</div>
-        <p class="hint">Before going live: turn off "Show setup guides", and keep the app's black window open while you stream.</p>`;
+        <p class="hint">Before going live: turn off "Show setup guides". The overlay keeps running in the background, even after you close this window. Stop it with the Quit button in the control panel.</p>`;
       ctx.setNext('Open control panel');
     } },
   ];

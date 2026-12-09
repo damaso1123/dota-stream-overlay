@@ -97,3 +97,7 @@ label.sl select { grid-column: 2 / 4; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* destructive action (Quit) */
+button.danger { background: rgba(255, 107, 107, .14); border-color: rgba(255, 107, 107, .45); color: #ffb4b4; }
+button.danger:hover { background: rgba(255, 107, 107, .26); }

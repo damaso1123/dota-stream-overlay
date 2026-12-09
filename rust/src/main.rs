@@ -1,3 +1,6 @@
+// Release builds on Windows are "windows" programs: no black console window. See console.rs for what replaces it.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 //! Dota 2 Stream Overlay - single-exe version (Rust).
 //!
 //! Run:  dota-overlay              double-click: installs the Dota config, opens the setup window
@@ -5,6 +8,7 @@
 //!       dota-overlay --install-gsi [dota cfg folder]
 //! Flags: --port N  --host IP  --data DIR  --open  --auto-install  --no-open  --update-repo owner/name
 
+mod console;
 mod gsi;
 mod installer;
 mod mock;
@@ -16,12 +20,22 @@ mod util;
 use std::future::IntoFuture;
 use std::time::Duration;
 
+/// Is another copy of THIS app already answering on the port? (Its /api/version reply looks like {"version":"x.y.z"}.)
+async fn already_running(port: u16) -> bool {
+    tokio::task::spawn_blocking(move || {
+        ureq::get(&format!("http://127.0.0.1:{port}/api/version")).timeout(Duration::from_secs(2)).call().ok().and_then(|r| r.into_string().ok()).map_or(false, |b| b.contains("\"version\""))
+    })
+    .await
+    .unwrap_or(false)
+}
+
 fn main_args() -> Vec<String> {
     std::env::args().skip(1).collect()
 }
 
 #[tokio::main]
 async fn main() {
+    console::attach_parent();
     let argv = main_args();
     let flag = |n: &str| argv.iter().any(|a| a == n);
     let opt = |n: &str| -> Option<String> {
@@ -82,8 +96,14 @@ async fn main() {
             }
             Err(_) if restarted => tokio::time::sleep(Duration::from_millis(250)).await,
             Err(e) => {
-                eprintln!("Could not start on {addr}: {e}\nIs the overlay already running? Close the other window, or use --port 3738.\nPress Enter to close.");
-                let _ = std::io::stdin().read_line(&mut String::new());
+                // Started a second time? Then just bring up the control panel of the copy that is already running.
+                if already_running(port).await {
+                    if open {
+                        server::open_app(&format!("http://localhost:{port}/panel"));
+                    }
+                    std::process::exit(0);
+                }
+                console::message("Dota 2 Stream Overlay", &format!("Could not start on {addr}: {e}\n\nSomething else is using this port. Close it, or start the overlay with --port 3738."));
                 std::process::exit(1);
             }
         }
@@ -150,7 +170,7 @@ async fn main() {
     println!("  Control panel : http://localhost:{port}/panel");
     println!("  Landscape     : http://localhost:{port}/overlay/landscape   (OBS size 1920x1080)");
     println!("  Portrait      : http://localhost:{port}/overlay/portrait    (OBS size 1080x1920)\n");
-    println!("  Keep this window open while you stream.\n");
+    println!("  Running in the background. Stop it with the Quit button in the control panel.\n");
 
     if let Ok(Err(e)) = serving.await {
         eprintln!("server stopped: {e}");

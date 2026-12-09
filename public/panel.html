@@ -142,8 +142,13 @@
       <div class="btns"><button id="btnUpdCheck">Check for updates</button><button id="btnUpdApply" class="primary" hidden>Update now</button></div>
     </div>
     <div class="card">
+      <h2>Stop the overlay</h2>
+      <p class="muted small">The overlay runs quietly in the background, even after you close this window, so your stream keeps working. Press Quit when you are done streaming. Double-click the exe any time to open this panel again.</p>
+      <div class="btns"><button id="btnQuit" class="danger">Quit the overlay</button></div>
+    </div>
+    <div class="card">
       <h2>Troubleshooting</h2>
-      <details><summary>Overlay is blank / not moving</summary><p class="small">Open the overlay URL in your normal browser. If it shows, the problem is the OBS/TikTok source size or URL. If nothing shows, this app is not running (keep its black window open).</p></details>
+      <details><summary>Overlay is blank / not moving</summary><p class="small">Open the overlay URL in your normal browser. If it shows, the problem is the OBS/TikTok source size or URL. If nothing shows, the app is not running: double-click the exe again (it just reopens this panel if it is already running).</p></details>
       <details><summary>"Game: waiting for Dota" never turns green</summary><p class="small">1) Press <b>Auto-install config</b> in the setup guide. 2) Steam &gt; Dota 2 &gt; Properties &gt; Launch Options: <code>-gamestateintegration</code>. 3) Fully restart Dota. Data only flows while you are in a match or hero demo.</p></details>
       <details><summary>Widgets cover my game</summary><p class="small">Use Screen setup: choose a preset (Fit width, 2x zoom...) and keep "Auto-arrange" on. The stack of widgets sits below the dashed game box.</p></details>
       <details><summary>TikTok LIVE Studio shows the overlay tiny or it vanishes</summary><p class="small">Known TikTok Studio bug with Link sources. Build the scene in OBS, press Start Virtual Camera, and add <b>OBS Virtual Camera</b> as a Camera source in TikTok.</p></details>

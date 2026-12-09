@@ -601,6 +601,15 @@ async fn api_raw(State(app): State<Shared>) -> Response {
 async fn api_version() -> Response {
     json_resp(StatusCode::OK, json!({ "version": updater::current_version() }))
 }
+/// The Windows exe has no console window to close, so the panel's Quit button ends the program (settings are saved first).
+async fn api_quit(State(app): State<Shared>) -> Response {
+    write_settings_now(&app);
+    tokio::spawn(async {
+        tokio::time::sleep(Duration::from_millis(300)).await; // let this reply reach the browser first
+        std::process::exit(0);
+    });
+    ok()
+}
 async fn api_status(State(app): State<Shared>) -> Response {
     let g = app.lock();
     let s = &g.settings;
@@ -854,6 +863,7 @@ pub fn router(app: Shared) -> Router {
         .route("/api/cfg", get(api_cfg))
         .route("/api/connect", post(api_connect))
         .route("/api/open", post(api_open))
+        .route("/api/quit", post(api_quit))
         .route("/api/disconnect", post(api_disconnect))
         .route("/api/refresh", post(api_refresh))
         .route("/api/settings", post(api_settings))
