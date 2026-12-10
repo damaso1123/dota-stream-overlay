@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon.png" width="128" alt="Dota 2 Stream Overlay icon"></p>
+
 # Dota 2 Stream Overlay (landscape + portrait)
 
 A Dota 2 overlay for streamers. Works in **OBS** and **TikTok LIVE Studio**. One small `.exe`, nothing to install.
