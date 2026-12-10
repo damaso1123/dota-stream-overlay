@@ -1,6 +1,6 @@
 {
   "name": "dota-stream-overlay",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "description": "Dota 2 stream overlay (landscape + portrait) for OBS and TikTok LIVE Studio. Zero dependencies.",
   "main": "server.js",
   "scripts": {

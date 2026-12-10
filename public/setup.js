@@ -247,9 +247,11 @@
           ${app === 'obs' ? `<ol class="how"><li><span>Settings → Video: set Base and Output size to <b>${sc.w} × ${sc.h}</b>.</span></li>
             <li><span>Add your <b>Game Capture</b>. Right-click it → Transform → Edit Transform: Position <b>${g.x}, ${g.y}</b>, Size <b>${g.w} × ${g.h}</b>${g.cropL || g.cropT || g.cropR || g.cropB ? `, Crop L${g.cropL} R${g.cropR} T${g.cropT} B${g.cropB}` : ''}.</span></li>
             <li><span>Sources → <b>+</b> → <b>Browser</b>. Paste the link, Width <b>${sc.w}</b>, Height <b>${sc.h}</b>. Put it above the game.</span></li></ol>`
-            : `<ol class="how"><li><span>In TikTok LIVE Studio: Sources → <b>+</b> → <b>Link</b>, then paste the link exactly as shown (it uses <b>127.0.0.1</b>; TikTok says "Enter correct URL" if the link says <b>localhost</b>).</span></li>
-            <li><span>Drag your game source until it fills the blue dashed frame (turn on the guides below to see it).</span></li>
-            <li><span>If the link looks tiny or vanishes in battles: build the scene in OBS, press <b>Start Virtual Camera</b>, and add <b>OBS Virtual Camera</b> as a Camera source in TikTok.</span></li></ol>`}
+            : `<p class="lead">Newer TikTok LIVE Studio versions only accept <b>https</b> links in the Link box, so they reject this local link ("Enter correct URL"). Use OBS as a bridge. It takes two minutes and is the more reliable way anyway:</p>
+            <ol class="how"><li><span>In <b>OBS</b>: Sources → <b>+</b> → <b>Browser</b>. Paste the link, Width <b>${sc.w}</b>, Height <b>${sc.h}</b>. Add your game capture under it.</span></li>
+            <li><span>In OBS press <b>Start Virtual Camera</b>.</span></li>
+            <li><span>In TikTok LIVE Studio: Sources → <b>+</b> → <b>Camera</b> → pick <b>OBS Virtual Camera</b>.</span></li>
+            <li><span>Turn on the guides below to see TikTok's no-go zones while you place things.</span></li></ol>`}
           <label class="chk"><input type="checkbox" id="cal" ${status.calibrate ? 'checked' : ''}> Show setup guides on my stream for now (blue game frame, TikTok no-go zones)</label>`;
         $('#cpu', el).onclick = () => { navigator.clipboard.writeText(url); $('#cpu', el).textContent = 'Copied ✓'; };
         $('#cal', el).onchange = () => post({ calibrate: $('#cal', el).checked });

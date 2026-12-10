@@ -74,7 +74,7 @@
       <h3>OBS</h3>
       <p class="small">Sources &gt; + &gt; <b>Browser</b> &gt; paste the URL &gt; set Width/Height to the size above. Leave "Custom CSS" empty. For portrait, make a 1080x1920 canvas (Settings &gt; Video).</p>
       <h3>TikTok LIVE Studio</h3>
-      <p class="small">Sources &gt; + &gt; <b>Link</b> &gt; paste the URL exactly as shown above (with <b>127.0.0.1</b>: TikTok rejects links that say <b>localhost</b> with "Enter correct URL"). If it shows as a tiny box, or disappears during a battle / co-host, use the reliable route: add the overlay in OBS, press <b>Start Virtual Camera</b>, then in TikTok LIVE Studio add a <b>Camera</b> source and pick <b>OBS Virtual Camera</b> (1080x1920 for portrait).</p>
+      <p class="small">Newer TikTok LIVE Studio versions only accept <b>https</b> links in the Link box, so they reject this local link ("Enter correct URL"). Use OBS as a bridge: add the overlay in OBS as a <b>Browser</b> source (1080x1920 for portrait), press <b>Start Virtual Camera</b>, then in TikTok LIVE Studio add a <b>Camera</b> source and pick <b>OBS Virtual Camera</b>.</p>
     </div>
   </section>
   <section class="sec" data-sec="layout" hidden>
@@ -153,7 +153,7 @@
       <details><summary>Overlay is blank / not moving</summary><p class="small">Open the overlay URL in your normal browser. If it shows, the problem is the OBS/TikTok source size or URL. If nothing shows, the app is not running: double-click the exe again (it just reopens this panel if it is already running).</p></details>
       <details><summary>"Game: waiting for Dota" never turns green</summary><p class="small">1) Press <b>Auto-install config</b> in the setup guide. 2) Steam &gt; Dota 2 &gt; Properties &gt; Launch Options: <code>-gamestateintegration</code>. 3) Fully restart Dota. Data only flows while you are in a match or hero demo.</p></details>
       <details><summary>Widgets cover my game</summary><p class="small">Use Screen setup: choose a preset (Fit width, 2x zoom...) and keep "Auto-arrange" on. The stack of widgets sits below the dashed game box.</p></details>
-      <details><summary>TikTok LIVE Studio says "Enter correct URL"</summary><p class="small">TikTok does not accept <b>localhost</b> in the Link box. Copy the link from this page again: it uses <b>127.0.0.1</b> instead (for example http://127.0.0.1:3737/overlay/portrait). If it still refuses, use the OBS route: add the overlay in OBS, press Start Virtual Camera, and add OBS Virtual Camera as a Camera source in TikTok.</p></details>
+      <details><summary>TikTok LIVE Studio says "Enter correct URL"</summary><p class="small">Newer TikTok LIVE Studio versions refuse local http links (both localhost and 127.0.0.1). Use the OBS route: add the overlay in OBS as a Browser source, press Start Virtual Camera, then add OBS Virtual Camera as a Camera source in TikTok LIVE Studio.</p></details>
       <details><summary>TikTok LIVE Studio shows the overlay tiny or it vanishes</summary><p class="small">Known TikTok Studio bug with Link sources. Build the scene in OBS, press Start Virtual Camera, and add <b>OBS Virtual Camera</b> as a Camera source in TikTok.</p></details>
     </div>
     <div class="card">
