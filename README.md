@@ -40,7 +40,8 @@ Dota 2 --POST JSON every ~1s--> server --Server-Sent Events--> overlay.html (OBS
 Profile + rank medal, session W/L + streak + MMR change, last-20 form with hero icons, top heroes (30 days), score/clock/day-night/pause, Roshan respawn window, Aegis timer, bounty/power/wisdom rune timers, hero card (HP/mana, respawn, buyback, Aghs/Shard, stun/silence), KDA + LH/DN + GPM/XPM + net worth + damage, items with cooldowns/neutral/backpack, ability cooldowns, multi-kill/streak/death/Roshan/win/loss alerts, post-game card, minimap blocker, hero-pick blocker, drag-and-drop layout editor with TikTok safe-zone guides, webhook alerts (`POST /api/alert {"title","sub"}`).
 
 ## TikTok LIVE Studio notes
-- Add the overlay as a **Link** source. If it appears tiny or vanishes during battles/co-hosting, put the overlay in OBS and send OBS **Virtual Camera** to TikTok LIVE Studio as a Camera source.
+- Add the overlay as a **Link** source, using the link exactly as the panel shows it (`http://127.0.0.1:3737/...`). TikTok LIVE Studio refuses links that say `localhost` ("Enter correct URL").
+- If it still refuses, or it appears tiny / vanishes during battles/co-hosting, put the overlay in OBS and send OBS **Virtual Camera** to TikTok LIVE Studio as a Camera source.
 - Portrait: keep widgets inside the red safe-zone guides (top ~154px, bottom ~420px, right ~170px are covered by TikTok UI).
 
 ## Security

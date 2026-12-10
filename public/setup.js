@@ -237,7 +237,7 @@
 
     { id: 'add', section: 'Go live', render(el) {
       const ls = layouts(), l = ls.length > 1 ? layout || 'portrait' : ls[0];
-      const sc = screenOf(status.screen, l), url = `${location.origin}/overlay/${l}`, g = obsInfo(sc, { w: sc.w, h: sc.h }).game;
+      const sc = screenOf(status.screen, l), url = `${location.origin.replace('//localhost:', '//127.0.0.1:')}/overlay/${l}`, g = obsInfo(sc, { w: sc.w, h: sc.h }).game;
       let app = status.platform === 'tiktok' ? 'tiktok' : 'obs';
       const draw = () => {
         el.innerHTML = `<div class="eyebrow">Almost there</div><h2>Add the overlay to ${app === 'obs' ? 'OBS' : 'TikTok LIVE Studio'}.</h2>
@@ -247,7 +247,7 @@
           ${app === 'obs' ? `<ol class="how"><li><span>Settings → Video: set Base and Output size to <b>${sc.w} × ${sc.h}</b>.</span></li>
             <li><span>Add your <b>Game Capture</b>. Right-click it → Transform → Edit Transform: Position <b>${g.x}, ${g.y}</b>, Size <b>${g.w} × ${g.h}</b>${g.cropL || g.cropT || g.cropR || g.cropB ? `, Crop L${g.cropL} R${g.cropR} T${g.cropT} B${g.cropB}` : ''}.</span></li>
             <li><span>Sources → <b>+</b> → <b>Browser</b>. Paste the link, Width <b>${sc.w}</b>, Height <b>${sc.h}</b>. Put it above the game.</span></li></ol>`
-            : `<ol class="how"><li><span>In TikTok LIVE Studio: Sources → <b>+</b> → <b>Link</b>, then paste the link.</span></li>
+            : `<ol class="how"><li><span>In TikTok LIVE Studio: Sources → <b>+</b> → <b>Link</b>, then paste the link exactly as shown (it uses <b>127.0.0.1</b>; TikTok says "Enter correct URL" if the link says <b>localhost</b>).</span></li>
             <li><span>Drag your game source until it fills the blue dashed frame (turn on the guides below to see it).</span></li>
             <li><span>If the link looks tiny or vanishes in battles: build the scene in OBS, press <b>Start Virtual Camera</b>, and add <b>OBS Virtual Camera</b> as a Camera source in TikTok.</span></li></ol>`}
           <label class="chk"><input type="checkbox" id="cal" ${status.calibrate ? 'checked' : ''}> Show setup guides on my stream for now (blue game frame, TikTok no-go zones)</label>`;

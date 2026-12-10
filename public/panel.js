@@ -19,8 +19,10 @@
     const m = e.target.closest('[data-mmr]'); if (m) post('/api/mmr', { delta: Number(m.dataset.mmr) }).then(poll);
   });
 
-  $('#urlL').textContent = location.origin + '/overlay/landscape';
-  $('#urlP').textContent = location.origin + '/overlay/portrait';
+  // numbers instead of the name "localhost": TikTok LIVE Studio refuses "localhost" links ("Enter correct URL"), OBS takes both
+  const base = location.origin.replace('//localhost:', '//127.0.0.1:');
+  $('#urlL').textContent = base + '/overlay/landscape';
+  $('#urlP').textContent = base + '/overlay/portrait';
 
   // ---------- step 1: GSI ----------
   $('#btnInstall').onclick = async () => {
